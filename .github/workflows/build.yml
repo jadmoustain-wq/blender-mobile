@@ -5,6 +5,9 @@ on:
   push:
     branches: [main, master]
 
+permissions:
+  contents: write
+
 jobs:
   android:
     runs-on: ubuntu-latest
@@ -38,9 +41,15 @@ jobs:
         with:
           name: blendermobile-test-1.0-apk
           path: "blendermobile test 1.0.apk"
+      - name: Attach to release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view v1.0 || gh release create v1.0 --title "BlenderMobile test 1.0" --notes "APK and IPA downloads" || true
+          gh release upload v1.0 "blendermobile test 1.0.apk" --clobber
 
   ios:
-    runs-on: macos-14
+    runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -48,6 +57,9 @@ jobs:
       - run: npm install
       - run: npx cap add ios
       - run: npx cap sync ios
+      - name: Set app icon
+        run: |
+          cp assets/icon.png ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png
       - name: Build unsigned app
         run: |
           xcodebuild -workspace ios/App/App.xcworkspace -scheme App \
@@ -62,3 +74,9 @@ jobs:
         with:
           name: blendermobile-test-1.0-ipa
           path: "blendermobile test 1.0.ipa"
+      - name: Attach to release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view v1.0 || gh release create v1.0 --title "BlenderMobile test 1.0" --notes "APK and IPA downloads" || true
+          gh release upload v1.0 "blendermobile test 1.0.ipa" --clobber
