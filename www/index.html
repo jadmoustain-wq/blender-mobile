@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>BlenderMobile</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<style>
+:root{--bg:#232323;--panel:#303030;--panel2:#3d3d3d;--ink:#eee;--mute:#a0a0a0;--acc:#e87d0d;
+--top:env(safe-area-inset-top,0px);--bot:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;touch-action:none}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:14px -apple-system,Roboto,"Segoe UI",sans-serif;overflow:hidden}
+canvas{display:block;position:fixed;inset:0;width:100%;height:100%}
+.bar{position:fixed;left:0;right:0;display:flex;gap:6px;padding:6px;background:var(--panel);overflow-x:auto;touch-action:pan-x}
+#top{top:0;padding-top:calc(6px + var(--top))}
+#bot{bottom:0;padding-bottom:calc(6px + var(--bot))}
+button{flex:0 0 auto;min-width:52px;height:46px;padding:0 12px;border:0;border-radius:8px;background:var(--panel2);color:var(--ink);font:inherit}
+button.on{background:var(--acc);color:#000;font-weight:600}
+button:active{filter:brightness(1.25)}
+#sheet{position:fixed;left:8px;right:8px;bottom:calc(66px + var(--bot));background:var(--panel);border-radius:12px;padding:10px;display:none;flex-wrap:wrap;gap:8px;box-shadow:0 6px 24px #0008}
+#sheet.show{display:flex}
+.sw{width:44px;height:44px;border-radius:50%;border:3px solid var(--panel)}
+#hud{position:fixed;left:10px;top:calc(62px + var(--top));color:var(--mute);font-size:12px;pointer-events:none;line-height:1.5}
+#toast{position:fixed;left:50%;top:calc(110px + var(--top));transform:translateX(-50%);background:#000c;padding:8px 14px;border-radius:20px;opacity:0;transition:opacity .2s;pointer-events:none}
+</style>
+</head>
+<body>
+<div class="bar" id="top">
+  <button id="undo">Undo</button>
+  <button id="redo">Redo</button>
+  <button data-ax="free" class="on">Free</button>
+  <button data-ax="x">X</button>
+  <button data-ax="y">Y</button>
+  <button data-ax="z">Z</button>
+  <button id="snap">Snap off</button>
+  <button id="wire">Wire</button>
+  <button id="save">Save</button>
+  <button id="load">Load</button>
+  <button id="exp">Export OBJ</button>
+</div>
+<div id="hud"></div>
+<div id="toast"></div>
+<div id="sheet"></div>
+<div class="bar" id="bot">
+  <button id="add">Add</button>
+  <button data-m="move" class="on">Move</button>
+  <button data-m="rotate">Rotate</button>
+  <button data-m="scale">Scale</button>
+  <button id="color">Color</button>
+  <button id="dup">Duplicate</button>
+  <button id="del">Delete</button>
+  <button id="frame">Focus</button>
+</div>
+<script src="three.min.js"></script>
+<script>
+(function(){
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+document.body.prepend(renderer.domElement);
+const scene=new THREE.Scene(); scene.background=new THREE.Color(0x2b2b2b);
+const camera=new THREE.PerspectiveCamera(50,1,.1,500);
+scene.add(new THREE.HemisphereLight(0xffffff,0x444444,.9));
+const sun=new THREE.DirectionalLight(0xffffff,.8); sun.position.set(5,10,7); scene.add(sun);
+const grid=new THREE.GridHelper(40,40,0x777777,0x444444); scene.add(grid);
+scene.add(new THREE.AxesHelper(2));
+
+const objs=[]; let sel=null, mode='move', axis='free', snap=false, wire=false;
+const outline=new THREE.BoxHelper(new THREE.Object3D(),0xe87d0d); outline.visible=false; scene.add(outline);
+const COLORS=['#cccccc','#e84a4a','#e87d0d','#f2c230','#4ac76b','#3aa6e8','#7a5af0','#e85ab8','#ffffff','#555555'];
+let curColor=COLORS[0];
+
+/* ---- orbit camera ---- */
+const orb={yaw:.8,pitch:.5,dist:12,target:new THREE.Vector3(0,.5,0)};
+function placeCam(){
+  const p=Math.max(-1.5,Math.min(1.5,orb.pitch)); orb.pitch=p;
+  camera.position.set(
+    orb.target.x+orb.dist*Math.cos(p)*Math.sin(orb.yaw),
+    orb.target.y+orb.dist*Math.sin(p),
+    orb.target.z+orb.dist*Math.cos(p)*Math.cos(orb.yaw));
+  camera.lookAt(orb.target);
+}
+function resize(){renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()}
+addEventListener('resize',resize);resize();
+
+/* ---- helpers ---- */
+function toast(t){const e=$('#toast');e.textContent=t;e.style.opacity=1;clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.opacity=0,1400)}
+function makeMesh(type,color){
+  const g={cube:()=>new THREE.BoxGeometry(1,1,1),sphere:()=>new THREE.SphereGeometry(.6,32,20),
+    cylinder:()=>new THREE.CylinderGeometry(.5,.5,1,32),cone:()=>new THREE.ConeGeometry(.55,1,32),
+    torus:()=>new THREE.TorusGeometry(.5,.18,16,40),plane:()=>new THREE.PlaneGeometry(2,2).rotateX(-Math.PI/2),
+    ico:()=>new THREE.IcosahedronGeometry(.6,1)}[type]();
+  const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color,roughness:.6,metalness:.05,side:THREE.DoubleSide,wireframe:wire}));
+  m.userData.type=type; return m;
+}
+function addObj(m){scene.add(m);objs.push(m);select(m)}
+function select(m){sel=m;outline.visible=!!m;if(m){outline.setFromObject(m)}hud()}
+function hud(){
+  $('#hud').innerHTML=sel?('Selected: '+sel.userData.type+'<br>Pos '+sel.position.toArray().map(v=>v.toFixed(2)).join(', ')+'<br>Scale '+sel.scale.toArray().map(v=>v.toFixed(2)).join(', ')):'Tap an object to select<br>1 finger: orbit, 2 fingers: pan + zoom';
+}
+
+/* ---- undo / redo (snapshot of scene) ---- */
+let hist=[],fut=[];
+function snapshot(){return JSON.stringify(objs.map(o=>({t:o.userData.type,c:o.material.color.getHexString(),p:o.position.toArray(),r:[o.rotation.x,o.rotation.y,o.rotation.z],s:o.scale.toArray()})))}
+function restore(js){
+  objs.forEach(o=>{scene.remove(o);o.geometry.dispose();o.material.dispose()});objs.length=0;
+  JSON.parse(js).forEach(d=>{const m=makeMesh(d.t,'#'+d.c);m.position.fromArray(d.p);m.rotation.set(...d.r);m.scale.fromArray(d.s);scene.add(m);objs.push(m)});
+  select(null);
+}
+function commit(){hist.push(snapshot());if(hist.length>60)hist.shift();fut=[]}
+$('#undo').onclick=()=>{if(hist.length>1){fut.push(hist.pop());restore(hist[hist.length-1])}else toast('Nothing to undo')};
+$('#redo').onclick=()=>{if(fut.length){const s=fut.pop();hist.push(s);restore(s)}else toast('Nothing to redo')};
+hist.push(snapshot());
+
+/* ---- toolbar ---- */
+const sheet=$('#sheet');
+function openSheet(kind){
+  if(sheet.classList.contains('show')&&sheet.dataset.k===kind){sheet.classList.remove('show');return}
+  sheet.dataset.k=kind;sheet.innerHTML='';sheet.classList.add('show');
+  if(kind==='add'){['cube','sphere','cylinder','cone','torus','plane','ico'].forEach(t=>{
+    const b=document.createElement('button');b.textContent=t;b.onclick=()=>{const m=makeMesh(t,curColor);
+      m.position.copy(orb.target).setY(t==='plane'?0:.5);m.position.x=Math.round(m.position.x);m.position.z=Math.round(m.position.z);
+      addObj(m);commit();sheet.classList.remove('show')};sheet.appendChild(b)})}
+  else{COLORS.forEach(c=>{const b=document.createElement('button');b.className='sw';b.style.background=c;b.style.minWidth='44px';b.style.padding=0;
+    b.onclick=()=>{curColor=c;if(sel){sel.material.color.set(c);commit()}sheet.classList.remove('show')};sheet.appendChild(b)})}
+}
+$('#add').onclick=()=>openSheet('add');
+$('#color').onclick=()=>openSheet('color');
+$$('[data-m]').forEach(b=>b.onclick=()=>{mode=b.dataset.m;$$('[data-m]').forEach(x=>x.classList.toggle('on',x===b));toast(mode)});
+$$('[data-ax]').forEach(b=>b.onclick=()=>{axis=b.dataset.ax;$$('[data-ax]').forEach(x=>x.classList.toggle('on',x===b))});
+$('#snap').onclick=e=>{snap=!snap;e.target.textContent='Snap '+(snap?'on':'off');e.target.classList.toggle('on',snap)};
+$('#wire').onclick=e=>{wire=!wire;e.target.classList.toggle('on',wire);objs.forEach(o=>o.material.wireframe=wire)};
+$('#dup').onclick=()=>{if(!sel)return toast('Select an object');const m=makeMesh(sel.userData.type,'#'+sel.material.color.getHexString());
+  m.position.copy(sel.position).add(new THREE.Vector3(.5,0,.5));m.rotation.copy(sel.rotation);m.scale.copy(sel.scale);addObj(m);commit()};
+$('#del').onclick=()=>{if(!sel)return toast('Select an object');scene.remove(sel);objs.splice(objs.indexOf(sel),1);select(null);commit()};
+$('#frame').onclick=()=>{if(sel)orb.target.copy(sel.position);else orb.target.set(0,.5,0)};
+$('#save').onclick=()=>{try{localStorage.setItem('bm_scene',snapshot());toast('Saved')}catch(e){toast('Save failed')}};
+$('#load').onclick=()=>{try{const s=localStorage.getItem('bm_scene');if(s){restore(s);commit();toast('Loaded')}else toast('No save yet')}catch(e){toast('Load failed')}};
+$('#exp').onclick=()=>{
+  let out='# BlenderMobile OBJ\n',off=1;
+  objs.forEach((o,i)=>{o.updateMatrixWorld(true);const g=o.geometry,pos=g.attributes.position,idx=g.index;out+='o obj'+i+'\n';
+    const v=new THREE.Vector3();for(let k=0;k<pos.count;k++){v.fromBufferAttribute(pos,k).applyMatrix4(o.matrixWorld);out+='v '+v.x.toFixed(5)+' '+v.y.toFixed(5)+' '+v.z.toFixed(5)+'\n'}
+    const n=idx?idx.count:pos.count;for(let k=0;k<n;k+=3){const a=(idx?idx.getX(k):k)+off,b=(idx?idx.getX(k+1):k+1)+off,c=(idx?idx.getX(k+2):k+2)+off;out+='f '+a+' '+b+' '+c+'\n'}
+    off+=pos.count});
+  const url=URL.createObjectURL(new Blob([out],{type:'text/plain'}));const a=document.createElement('a');a.href=url;a.download='blendermobile.obj';
+  document.body.appendChild(a);a.click();a.remove();toast(objs.length?'Exported OBJ':'Scene is empty')};
+
+/* ---- touch input ---- */
+const ray=new THREE.Raycaster(),ptrs=new Map();
+let gesture=null,dragPlane=new THREE.Plane(),dragOff=new THREE.Vector3(),moved=false,startT=0,startXY=[0,0],dirty=false;
+function ndc(x,y){return new THREE.Vector2(x/innerWidth*2-1,-(y/innerHeight)*2+1)}
+function pick(x,y){ray.setFromCamera(ndc(x,y),camera);const h=ray.intersectObjects(objs,false);return h.length?h[0]:null}
+const cv=renderer.domElement;
+cv.addEventListener('pointerdown',e=>{
+  cv.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});moved=false;sheet.classList.remove('show');
+  if(ptrs.size===1){startT=Date.now();startXY=[e.clientX,e.clientY];
+    const h=pick(e.clientX,e.clientY);
+    if(sel&&h&&h.object===sel){gesture='obj';
+      const n=new THREE.Vector3();camera.getWorldDirection(n);
+      if(axis==='y'){n.y=0;if(n.lengthSq()<1e-4)n.set(0,0,1);n.normalize()}
+      dragPlane.setFromNormalAndCoplanarPoint(n,sel.position);
+      const p=new THREE.Vector3();ray.setFromCamera(ndc(e.clientX,e.clientY),camera);ray.ray.intersectPlane(dragPlane,p);dragOff.copy(sel.position).sub(p||sel.position)}
+    else gesture='orbit'}
+  else{gesture='cam2'}
+});
+cv.addEventListener('pointermove',e=>{
+  const p=ptrs.get(e.pointerId);if(!p)return;
+  const dx=e.clientX-p.x,dy=e.clientY-p.y;
+  if(Math.abs(e.clientX-startXY[0])+Math.abs(e.clientY-startXY[1])>8)moved=true;
+  if(gesture==='cam2'&&ptrs.size===2){
+    const o=[...ptrs.entries()].find(([id])=>id!==e.pointerId)[1];
+    const before=Math.hypot(p.x-o.x,p.y-o.y),after=Math.hypot(e.clientX-o.x,e.clientY-o.y);
+    orb.dist=Math.max(1.5,Math.min(120,orb.dist*before/Math.max(after,1)));
+    const right=new THREE.Vector3().setFromMatrixColumn(camera.matrix,0),up=new THREE.Vector3().setFromMatrixColumn(camera.matrix,1);
+    const k=orb.dist*.0012;orb.target.addScaledVector(right,-dx*k/2).addScaledVector(up,dy*k/2)}
+  else if(gesture==='orbit'&&ptrs.size===1){orb.yaw-=dx*.008;orb.pitch+=dy*.008}
+  else if(gesture==='obj'&&ptrs.size===1&&sel){
+    if(mode==='move'){const pt=new THREE.Vector3();ray.setFromCamera(ndc(e.clientX,e.clientY),camera);
+      if(ray.ray.intersectPlane(dragPlane,pt)){pt.add(dragOff);
+        if(axis==='free')sel.position.copy(pt);
+        else{sel.position[axis]=pt[axis]}
+        if(snap)sel.position.set(Math.round(sel.position.x*2)/2,Math.round(sel.position.y*2)/2,Math.round(sel.position.z*2)/2)}}
+    else if(mode==='rotate'){const st=snap?0:0;const a=dx*.012,b=dy*.012;
+      if(axis==='free'){sel.rotation.y+=a;sel.rotation.x+=b}else if(axis==='x')sel.rotation.x+=a;else if(axis==='y')sel.rotation.y+=a;else sel.rotation.z+=a;
+      if(snap){const q=Math.PI/12;sel.rotation.set(Math.round(sel.rotation.x/q)*q,Math.round(sel.rotation.y/q)*q,Math.round(sel.rotation.z/q)*q)}}
+    else if(mode==='scale'){const f=Math.max(.05,1-dy*.01);
+      if(axis==='free')sel.scale.multiplyScalar(f);else sel.scale[axis]=Math.max(.05,sel.scale[axis]*f)}
+    dirty=true;outline.setFromObject(sel);hud()}
+  p.x=e.clientX;p.y=e.clientY;
+});
+function up(e){
+  if(!ptrs.has(e.pointerId))return;
+  const wasTap=!moved&&Date.now()-startT<300&&ptrs.size===1;ptrs.delete(e.pointerId);
+  if(wasTap){const h=pick(e.clientX,e.clientY);select(h?h.object:null)}
+  if(dirty&&ptrs.size===0){commit();dirty=false}
+  if(ptrs.size===0)gesture=null;else if(ptrs.size===1){gesture='orbit'}
+}
+cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+cv.addEventListener('wheel',e=>{orb.dist=Math.max(1.5,Math.min(120,orb.dist*(1+e.deltaY*.001)))},{passive:true});
+
+/* ---- start scene ---- */
+const first=makeMesh('cube','#cccccc');first.position.set(0,.5,0);scene.add(first);objs.push(first);hist=[snapshot()];hud();
+(function loop(){requestAnimationFrame(loop);placeCam();if(sel&&ptrs.size===0)outline.setFromObject(sel);renderer.render(scene,camera)})();
+})();
+</script>
+</body>
+</html>
