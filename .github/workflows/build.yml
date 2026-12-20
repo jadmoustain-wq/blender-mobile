@@ -80,3 +80,5 @@ jobs:
         run: |
           gh release view v1.0 || gh release create v1.0 --title "BlenderMobile test 1.0" --notes "APK and IPA downloads" || true
           gh release upload v1.0 "blendermobile test 1.0.ipa" --clobber
+          cp "blendermobile test 1.0.ipa" "blendermobile test 1.0.ipa.zip"
+          gh release upload v1.0 "blendermobile test 1.0.ipa.zip" --clobber
