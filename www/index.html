@@ -5,237 +5,376 @@
 <title>BlenderMobile</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <style>
-:root{--bg:#232323;--panel:#303030;--panel2:#3d3d3d;--ink:#eee;--mute:#a0a0a0;--acc:#e87d0d;
---top:env(safe-area-inset-top,0px);--bot:env(safe-area-inset-bottom,0px)}
+:root{--bg0:#1d1d1d;--bg1:#282828;--bg2:#303030;--bg3:#3d3d3d;--fld:#545454;--ink:#d9d9d9;--mute:#999;--blue:#4772b3;
+--t:env(safe-area-inset-top,0px);--l:env(safe-area-inset-left,0px);--r:env(safe-area-inset-right,0px);--b:env(safe-area-inset-bottom,0px)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;touch-action:none}
-html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:14px -apple-system,Roboto,"Segoe UI",sans-serif;overflow:hidden}
-canvas{display:block;position:fixed;inset:0;width:100%;height:100%}
-.bar{position:fixed;left:0;right:0;display:flex;gap:6px;padding:6px;background:var(--panel);overflow-x:auto;touch-action:pan-x}
-#top{top:0;padding-top:calc(6px + var(--top))}
-#bot{bottom:0;padding-bottom:calc(6px + var(--bot))}
-button{flex:0 0 auto;min-width:52px;height:46px;padding:0 12px;border:0;border-radius:8px;background:var(--panel2);color:var(--ink);font:inherit}
-button.on{background:var(--acc);color:#000;font-weight:600}
-button:active{filter:brightness(1.25)}
-#sheet{position:fixed;left:8px;right:8px;bottom:calc(66px + var(--bot));background:var(--panel);border-radius:12px;padding:10px;display:none;flex-wrap:wrap;gap:8px;box-shadow:0 6px 24px #0008}
-#sheet.show{display:flex}
-.sw{width:44px;height:44px;border-radius:50%;border:3px solid var(--panel)}
-#hud{position:fixed;left:10px;top:calc(62px + var(--top));color:var(--mute);font-size:12px;pointer-events:none;line-height:1.5}
-#toast{position:fixed;left:50%;top:calc(110px + var(--top));transform:translateX(-50%);background:#000c;padding:8px 14px;border-radius:20px;opacity:0;transition:opacity .2s;pointer-events:none}
-input[type=range]{touch-action:auto;width:100%;height:36px}
+html,body{margin:0;height:100%;background:var(--bg0);color:var(--ink);font:12px -apple-system,Roboto,"Segoe UI","DejaVu Sans",sans-serif;overflow:hidden}
+#app{position:fixed;inset:0;display:flex;flex-direction:column;padding:var(--t) var(--r) var(--b) var(--l)}
+button{font:inherit;color:var(--ink);background:transparent;border:0;border-radius:4px;height:28px;padding:0 9px;white-space:nowrap;flex:0 0 auto}
+button:active{background:var(--blue)}
+button.on{background:var(--blue);color:#fff}
+.bar{display:flex;align-items:center;gap:2px;padding:0 4px;overflow-x:auto;touch-action:pan-x;flex:0 0 auto}
+#menubar{background:var(--bg1);height:32px}
+#vhead{background:var(--bg2);height:32px}
+.tab.on{background:var(--bg3)}
+.sep{width:1px;height:18px;background:#4a4a4a;margin:0 4px;flex:0 0 auto}
+.grow{flex:1}
+#pname{color:var(--mute);padding:0 8px;flex:0 0 auto}
+#main{flex:1;display:flex;min-height:0}
+#vp{flex:1;display:flex;flex-direction:column;min-width:0}
+#stage{flex:1;position:relative;min-height:0;overflow:hidden}
+#tools{position:absolute;left:4px;top:6px;display:flex;flex-direction:column;gap:3px;background:var(--bg2);padding:3px;border-radius:6px;z-index:2}
+#tools button{width:36px;height:36px;font-size:18px;padding:0}
+#hud{position:absolute;left:52px;top:6px;color:#ddd;font-size:12px;line-height:1.45;pointer-events:none;text-shadow:0 0 3px #000}
+#gizmo{position:absolute;right:6px;top:6px;width:100px;height:100px;pointer-events:none}
+#right{width:min(34%,290px);min-width:190px;display:flex;flex-direction:column;border-left:1px solid #111;background:var(--bg2)}
+#outl{flex:0 0 32%;background:var(--bg1);overflow-y:auto;touch-action:pan-y;padding:2px 0}
+.orow{height:26px;line-height:26px;padding-right:6px;white-space:nowrap}
+.orow.sel{background:#3b5278;color:#fff}.orow.dim{color:var(--mute)}
+#props{flex:1;overflow-y:auto;touch-action:pan-y;padding:6px 8px}
+.hd{margin:8px 0 3px;color:#fff;font-weight:600}
+.row{display:flex;align-items:center;gap:6px;margin:2px 0}
+.lab{width:70px;text-align:right;color:var(--mute);flex:0 0 auto}
+.row input[type=text]{flex:1;min-width:0;height:26px;background:var(--fld);color:#fff;border:0;border-radius:4px;text-align:center;font:inherit;touch-action:auto;user-select:text;-webkit-user-select:text}
+.row input[type=range]{flex:1;min-width:0;touch-action:auto;height:26px}
+.row input[type=color]{flex:1;height:26px;border:0;padding:0;background:none;touch-action:auto}
+.mute,.pad.mute{color:var(--mute)}.pad{padding:8px}
+#timeline{background:var(--bg2);flex:0 0 auto;border-top:1px solid #111}
+#tl{height:32px}
+#ruler{height:8px;margin:0 8px 2px;background:repeating-linear-gradient(90deg,#666 0 1px,transparent 1px 36px);opacity:.7}
+#status{height:20px;background:var(--bg1);display:flex;align-items:center;justify-content:space-between;padding:0 8px;color:var(--mute);font-size:11px;flex:0 0 auto;white-space:nowrap;overflow:hidden}
+#menu{position:fixed;display:none;background:var(--bg2);border:1px solid #111;border-radius:6px;padding:4px;z-index:50;min-width:160px;box-shadow:0 6px 20px #0009}
+#menu button{display:block;width:100%;text-align:left;height:36px}
+#toast{position:fixed;left:50%;bottom:calc(60px + var(--b));transform:translateX(-50%);background:#000d;padding:8px 14px;border-radius:18px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:300;max-width:90vw}
+.ov{position:fixed;inset:0;display:none;align-items:center;justify-content:center;z-index:100;background:#1d1d1df0;padding:var(--t) var(--r) var(--b) var(--l)}
+.card{background:var(--bg2);border:1px solid #111;border-radius:10px;padding:14px;width:min(640px,94vw);max-height:92vh;overflow:auto;touch-action:pan-y}
+#splash{display:flex}
+.shead{display:flex;gap:12px;align-items:center;margin-bottom:10px}.ttl{font-size:22px;color:#fff;font-weight:600}
+.cols{display:flex;gap:14px}.col{flex:1;min-width:0}.ch{color:var(--mute);margin-bottom:6px}
+.bigb{display:block;width:100%;height:44px;background:var(--bg3);margin-bottom:6px;font-size:14px;text-align:left;padding:0 12px}
+#plist{max-height:170px;overflow-y:auto;touch-action:pan-y}
+.prow{display:flex;gap:4px;margin-bottom:5px}
+.pname{flex:1;height:46px;background:var(--bg3);text-align:left;line-height:1.3;overflow:hidden}
+.prow>button:last-child{background:var(--bg3);width:64px}
+#modal .card{width:min(380px,92vw)}#minput{width:100%;height:36px;background:var(--fld);color:#fff;border:0;border-radius:4px;padding:0 10px;font-size:14px;touch-action:auto;user-select:text;-webkit-user-select:text;margin:10px 0}
+.mbtn{display:flex;gap:8px;justify-content:flex-end}.mbtn button{height:36px;padding:0 16px;background:var(--bg3)}
+#rotate{display:none;z-index:200;text-align:center;font-size:16px;line-height:1.6}
+@media (orientation:portrait) and (max-width:700px){#rotate{display:flex}}
 </style>
 </head>
 <body>
-<div class="bar" id="top">
-  <button id="undo">Undo</button>
-  <button id="redo">Redo</button>
-  <button data-ax="free" class="on">Free</button>
-  <button data-ax="x">X</button>
-  <button data-ax="y">Y</button>
-  <button data-ax="z">Z</button>
-  <button id="selall">Select all</button>
-  <button id="snap">Snap off</button>
-  <button id="wire">Wire</button>
-  <button id="save">Save</button>
-  <button id="load">Load</button>
-  <button id="exp">Export OBJ</button>
+<div id="app">
+ <div id="menubar" class="bar">
+  <button data-menu="file">File</button><button data-menu="edit">Edit</button><button data-menu="render">Render</button><button data-menu="window">Window</button><button data-menu="help">Help</button>
+  <span class="sep"></span>
+  <button class="tab on" data-ws="Layout">Layout</button><button class="tab" data-ws="Modeling">Modeling</button><button class="tab" data-ws="Sculpting">Sculpting</button><button class="tab" data-ws="UV Editing">UV Editing</button><button class="tab" data-ws="Texture Paint">Texture Paint</button><button class="tab" data-ws="Shading">Shading</button><button class="tab" data-ws="Animation">Animation</button><button class="tab" data-ws="Rendering">Rendering</button>
+  <span class="grow"></span>
+  <button id="undo">&#8630;</button><button id="redo">&#8631;</button><button id="savebtn">Save</button><span id="pname">Untitled</span>
+ </div>
+ <div id="main">
+  <div id="vp">
+   <div id="vhead" class="bar">
+    <button id="edit">Object Mode &#9662;</button>
+    <button data-menu="view">View</button><button data-menu="select">Select</button><button data-menu="add">Add</button><button data-menu="object">Object</button>
+    <span class="sep"></span>
+    <button data-ax="free" class="on">Global</button><button data-ax="x">X</button><button data-ax="y">Y</button><button data-ax="z">Z</button>
+    <span class="sep"></span>
+    <button id="snap">Snap</button><button id="wire">Wireframe</button><button id="selall">Select all</button>
+   </div>
+   <div id="stage">
+    <div id="tools">
+     <button data-m="select" class="on">&#9633;</button><button data-m="move">&#10021;</button><button data-m="rotate">&#8635;</button><button data-m="scale">&#10530;</button><button id="addq">&#9635;</button>
+    </div>
+    <div id="hud"></div>
+    <canvas id="gizmo" width="100" height="100"></canvas>
+   </div>
+  </div>
+  <div id="right">
+   <div id="outl"></div>
+   <div id="props">
+    <div id="pnone" class="pad mute">No active object</div>
+    <div id="pc" style="display:none">
+     <div class="row"><span class="lab">Name</span><input id="nm" type="text"></div>
+     <div class="hd">&#9662; Transform</div>
+     <div id="tf"></div>
+     <div class="hd">&#9662; Material</div>
+     <div class="row"><span class="lab">Color</span><input id="mcol" type="color"></div>
+     <div class="row"><span class="lab">Roughness</span><input id="rg" type="range" min="0" max="1" step=".01"></div>
+     <div class="row"><span class="lab">Metallic</span><input id="mt" type="range" min="0" max="1" step=".01"></div>
+    </div>
+   </div>
+  </div>
+ </div>
+ <div id="timeline">
+  <div id="tl" class="bar">
+   <button class="tlb">Playback &#9662;</button><button class="tlb">Keying &#9662;</button><button class="tlb">View</button><button class="tlb">Marker</button>
+   <span class="sep"></span>
+   <button class="tlb">&#9198;</button><button class="tlb">&#9664;</button><button class="tlb">&#9654;</button><button class="tlb">&#9197;</button>
+   <span class="sep"></span>
+   <button class="tlb">1</button><span class="mute">Start</span><button class="tlb">1</button><span class="mute">End</span><button class="tlb">250</button>
+  </div>
+  <div id="ruler"></div>
+ </div>
+ <div id="status"><span>Tap: Select &nbsp;&nbsp; Drag: Rotate View &nbsp;&nbsp; Two fingers: Pan / Zoom</span><span>BlenderMobile 1.0</span></div>
 </div>
-<div id="hud"></div>
+
+<div id="menu"></div>
 <div id="toast"></div>
-<div id="sheet"></div>
-<div class="bar" id="bot">
-  <button id="add">Add</button>
-  <button data-m="move" class="on">Move</button>
-  <button data-m="rotate">Rotate</button>
-  <button data-m="scale">Scale</button>
-  <button id="color">Color</button>
-  <button id="dup">Duplicate</button>
-  <button id="del">Delete</button>
-  <button id="edit">Edit</button>
-  <button id="mat">Material</button>
-  <button id="frame">Focus</button>
-</div>
+
+<div id="modal" class="ov"><div class="card"><div id="mtitle"></div><input id="minput" type="text"><div class="mbtn"><button id="mcancel">Cancel</button><button id="mok" class="on">Save</button></div></div></div>
+
+<div id="splash" class="ov"><div class="card">
+ <div class="shead"><img src="icon.png" width="56" height="56" style="border-radius:10px"><div><div class="ttl">BlenderMobile</div><div class="mute">test 1.0</div></div></div>
+ <div class="cols">
+  <div class="col"><div class="ch">New File</div>
+   <button class="bigb" id="n-gen">General</button><button class="bigb" id="n-emp">Empty</button><button class="bigb" id="n-back" style="display:none">Back to scene</button></div>
+  <div class="col"><div class="ch">Open Project</div><div id="plist"></div></div>
+ </div>
+</div></div>
+
+<div id="rotate" class="ov">Rotate your phone sideways<br>BlenderMobile uses the landscape layout</div>
+
 <script src="three.min.js"></script>
 <script>
 (function(){
-const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
-const renderer=new THREE.WebGLRenderer({antialias:true});
-renderer.setPixelRatio(Math.min(devicePixelRatio,2));
-document.body.prepend(renderer.domElement);
-const scene=new THREE.Scene(); scene.background=new THREE.Color(0x2b2b2b);
-const camera=new THREE.PerspectiveCamera(50,1,.1,500);
-scene.add(new THREE.HemisphereLight(0xffffff,0x444444,.9));
-const sun=new THREE.DirectionalLight(0xffffff,.8); sun.position.set(5,10,7); scene.add(sun);
-const grid=new THREE.GridHelper(40,40,0x777777,0x444444); scene.add(grid);
-scene.add(new THREE.AxesHelper(2));
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const r3=v=>String(Math.round(v*1000)/1000);
+function toast(t){const e=$('#toast');e.textContent=t;e.style.opacity=1;clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.opacity=0,1700)}
+const T=()=>toast('Not in this version yet');
 
-const objs=[]; let sel=null, mode='move', axis='free', snap=false, wire=false;
-const outline=new THREE.BoxHelper(new THREE.Object3D(),0xe87d0d); outline.visible=false; scene.add(outline);
-const COLORS=['#cccccc','#e84a4a','#e87d0d','#f2c230','#4ac76b','#3aa6e8','#7a5af0','#e85ab8','#ffffff','#555555'];
-let curColor=COLORS[0];
-
-/* ---- orbit camera ---- */
-const orb={yaw:.8,pitch:.5,dist:12,target:new THREE.Vector3(0,.5,0)};
-function placeCam(){
-  const p=Math.max(-1.5,Math.min(1.5,orb.pitch)); orb.pitch=p;
-  camera.position.set(
-    orb.target.x+orb.dist*Math.cos(p)*Math.sin(orb.yaw),
-    orb.target.y+orb.dist*Math.sin(p),
-    orb.target.z+orb.dist*Math.cos(p)*Math.cos(orb.yaw));
-  camera.lookAt(orb.target);
-}
-function resize(){renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()}
-addEventListener('resize',resize);resize();
-
-/* ---- helpers ---- */
-function toast(t){const e=$('#toast');e.textContent=t;e.style.opacity=1;clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.opacity=0,1400)}
-function makeMesh(type,color){
-  const g={cube:()=>new THREE.BoxGeometry(1,1,1),sphere:()=>new THREE.SphereGeometry(.6,32,20),
-    cylinder:()=>new THREE.CylinderGeometry(.5,.5,1,32),cone:()=>new THREE.ConeGeometry(.55,1,32),
-    torus:()=>new THREE.TorusGeometry(.5,.18,16,40),plane:()=>new THREE.PlaneGeometry(2,2).rotateX(-Math.PI/2),
-    ico:()=>new THREE.IcosahedronGeometry(.6,1)}[type]();
-  const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color,roughness:.6,metalness:.05,side:THREE.DoubleSide,wireframe:wire}));
-  m.userData.type=type; return m;
-}
-function addObj(m){scene.add(m);objs.push(m);select(m)}
-function select(m){if(editMode&&m!==sel)exitEdit();sel=m;outline.visible=!!m;if(m){outline.setFromObject(m)}hud()}
-function hud(){
-  $('#hud').innerHTML=editMode?'Edit mode: tap points to select, drag a selected point to move it<br>Selected points: '+vsel.size:sel?('Selected: '+sel.userData.type+'<br>Pos '+sel.position.toArray().map(v=>v.toFixed(2)).join(', ')+'<br>Scale '+sel.scale.toArray().map(v=>v.toFixed(2)).join(', ')):'Tap an object to select<br>1 finger: orbit, 2 fingers: pan + zoom';
-}
-
-/* ---- undo / redo (snapshot of scene) ---- */
+/* ---- state ---- */
+const objs=[];let sel=null,mode='select',axis='free',snap=false,wire=false,curName=null,started=false;
+let editMode=false,groups=[],vsel=new Set(),pts=null,lastPt=null;
 let hist=[],fut=[];
-function snapshot(){return JSON.stringify(objs.map(o=>({t:o.userData.type,c:o.material.color.getHexString(),p:o.position.toArray(),r:[o.rotation.x,o.rotation.y,o.rotation.z],s:o.scale.toArray(),m:[o.material.roughness,o.material.metalness],g:o.userData.edited?Array.from(o.geometry.attributes.position.array):null})))}
-function restore(js){exitEdit();
-  objs.forEach(o=>{scene.remove(o);o.geometry.dispose();o.material.dispose()});objs.length=0;
-  JSON.parse(js).forEach(d=>{const m=makeMesh(d.t,'#'+d.c);if(d.m){m.material.roughness=d.m[0];m.material.metalness=d.m[1]}if(d.g){m.geometry.attributes.position.array.set(d.g);m.geometry.attributes.position.needsUpdate=true;m.geometry.computeVertexNormals();m.userData.edited=true}m.position.fromArray(d.p);m.rotation.set(...d.r);m.scale.fromArray(d.s);scene.add(m);objs.push(m)});
-  select(null);
-}
-function commit(){hist.push(snapshot());if(hist.length>60)hist.shift();fut=[]}
-$('#undo').onclick=()=>{if(hist.length>1){fut.push(hist.pop());restore(hist[hist.length-1])}else toast('Nothing to undo')};
-$('#redo').onclick=()=>{if(fut.length){const s=fut.pop();hist.push(s);restore(s)}else toast('Nothing to redo')};
-hist.push(snapshot());
+const NAMES={cube:'Cube',sphere:'Sphere',cylinder:'Cylinder',cone:'Cone',torus:'Torus',plane:'Plane',ico:'Icosphere'};
+const stage=$('#stage');
 
-/* ---- toolbar ---- */
-const sheet=$('#sheet');
-function openSheet(kind){
-  if(sheet.classList.contains('show')&&sheet.dataset.k===kind){sheet.classList.remove('show');return}
-  sheet.dataset.k=kind;sheet.innerHTML='';sheet.classList.add('show');
-  if(kind==='add'){['cube','sphere','cylinder','cone','torus','plane','ico'].forEach(t=>{
-    const b=document.createElement('button');b.textContent=t;b.onclick=()=>{const m=makeMesh(t,curColor);
-      m.position.copy(orb.target).setY(t==='plane'?0:.5);m.position.x=Math.round(m.position.x);m.position.z=Math.round(m.position.z);
-      addObj(m);commit();sheet.classList.remove('show')};sheet.appendChild(b)})}
-  else{COLORS.forEach(c=>{const b=document.createElement('button');b.className='sw';b.style.background=c;b.style.minWidth='44px';b.style.padding=0;
-    b.onclick=()=>{curColor=c;if(sel){sel.material.color.set(c);commit()}sheet.classList.remove('show')};sheet.appendChild(b)})}
-}
-$('#add').onclick=()=>openSheet('add');
-$('#color').onclick=()=>openSheet('color');
-$$('[data-m]').forEach(b=>b.onclick=()=>{mode=b.dataset.m;$$('[data-m]').forEach(x=>x.classList.toggle('on',x===b));toast(mode)});
+/* ---- scene ---- */
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+const cv=renderer.domElement;cv.style.cssText='position:absolute;left:0;top:0';stage.prepend(cv);
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x3d3d3d);
+const camera=new THREE.PerspectiveCamera(40,1,.1,500);camera.up.set(0,0,1);
+const hemi=new THREE.HemisphereLight(0xffffff,0x555555,.9);hemi.position.set(0,0,1);scene.add(hemi);
+const sun=new THREE.DirectionalLight(0xffffff,.8);sun.position.set(5,-7,10);scene.add(sun);
+const grid=new THREE.GridHelper(40,40,0x4d4d4d,0x4d4d4d);grid.rotation.x=Math.PI/2;scene.add(grid);
+const V=(x,y,z)=>new THREE.Vector3(x,y,z);
+function axLine(a,b,c){return new THREE.Line(new THREE.BufferGeometry().setFromPoints([a,b]),new THREE.LineBasicMaterial({color:c}))}
+scene.add(axLine(V(-20,0,0),V(20,0,0),0x9c3a3a));scene.add(axLine(V(0,-20,0),V(0,20,0),0x5f8f2a));
+{const cp=[],C=[[-.9,-.5],[.9,-.5],[.9,.5],[-.9,.5]];
+ C.forEach((c,i)=>{const n=C[(i+1)%4];cp.push(0,0,0,c[0],c[1],1.5,c[0],c[1],1.5,n[0],n[1],1.5)});
+ const cam=new THREE.LineSegments(new THREE.BufferGeometry().setAttribute('position',new THREE.Float32BufferAttribute(cp,3)),new THREE.LineBasicMaterial({color:0x000000}));
+ cam.position.set(7.36,-6.93,4.96);cam.up.set(0,0,1);cam.lookAt(0,0,0);scene.add(cam);
+ const dot=(p,c,s)=>{const g=new THREE.BufferGeometry().setFromPoints([p]);const o=new THREE.Points(g,new THREE.PointsMaterial({color:c,size:s,sizeAttenuation:false,depthTest:false}));o.renderOrder=5;scene.add(o)};
+ dot(V(4.08,1,5.9),0x000000,7);dot(V(0,0,0),0xff4040,9)}
+const outline=new THREE.BoxHelper(new THREE.Object3D(),0xe87d0d);outline.visible=false;scene.add(outline);
+
+const orb={yaw:2.3,pitch:.47,dist:12,target:V(0,0,0)};
+function resetView(){orb.yaw=2.3;orb.pitch=.47;orb.dist=12;orb.target.set(0,0,0)}
+function placeCam(){const p=Math.max(-1.5,Math.min(1.5,orb.pitch));orb.pitch=p;
+ camera.position.set(orb.target.x+orb.dist*Math.cos(p)*Math.sin(orb.yaw),orb.target.y+orb.dist*Math.cos(p)*Math.cos(orb.yaw),orb.target.z+orb.dist*Math.sin(p));
+ camera.lookAt(orb.target);camera.updateMatrixWorld()}
+function resize(){const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix()}
+new ResizeObserver(resize).observe(stage);addEventListener('resize',resize);resize();
+
+const gz=$('#gizmo'),gx=gz.getContext('2d');
+function drawGizmo(){const s=100,c=50,R=30;gx.clearRect(0,0,s,s);
+ const ax=[[1,0,0,'#e0393e','X'],[0,1,0,'#7ab51f','Y'],[0,0,1,'#2f84e0','Z']];
+ ax.map(a=>({v:V(a[0],a[1],a[2]).transformDirection(camera.matrixWorldInverse),a})).sort((p,q)=>p.v.z-q.v.z).forEach(({v,a})=>{
+  const x=c+v.x*R,y=c-v.y*R;gx.strokeStyle=a[3];gx.lineWidth=2;gx.beginPath();gx.moveTo(c,c);gx.lineTo(x,y);gx.stroke();
+  gx.fillStyle=a[3];gx.beginPath();gx.arc(x,y,9,0,7);gx.fill();gx.fillStyle='#000';gx.font='bold 11px sans-serif';gx.textAlign='center';gx.textBaseline='middle';gx.fillText(a[4],x,y+.5)})}
+
+/* ---- objects ---- */
+function uniq(base){let n=0;objs.forEach(o=>{if(o.name===base||o.name.startsWith(base+'.'))n++});return n?base+'.'+String(n).padStart(3,'0'):base}
+function makeMesh(type,color,name){
+ const g={cube:()=>new THREE.BoxGeometry(2,2,2),sphere:()=>new THREE.SphereGeometry(1,32,16),cylinder:()=>new THREE.CylinderGeometry(1,1,2,32).rotateX(Math.PI/2),
+  cone:()=>new THREE.ConeGeometry(1,2,32).rotateX(Math.PI/2),torus:()=>new THREE.TorusGeometry(1,.25,16,48),plane:()=>new THREE.PlaneGeometry(2,2),ico:()=>new THREE.IcosahedronGeometry(1,2)}[type]();
+ const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color,roughness:.5,metalness:0,side:THREE.DoubleSide,wireframe:wire}));
+ m.userData.type=type;m.name=name||uniq(NAMES[type]);return m}
+function addObj(m){scene.add(m);objs.push(m);select(m)}
+function addPrim(t){addObj(makeMesh(t,'#cccccc'));commit()}
+function select(m){if(editMode&&m!==sel)exitEdit();sel=m;outline.visible=!!m&&!editMode;if(m)outline.setFromObject(m);renderOutliner();hud()}
+function hud(){$('#hud').innerHTML='User Perspective<br>(1) Collection | '+(sel?esc(sel.name):'')+(editMode?'<br>Edit mode: '+vsel.size+' point(s) selected':'');refreshProps()}
+
+function renderOutliner(){const o=$('#outl');
+ let h='<div class="orow" style="padding-left:6px">&#9662; Scene Collection</div><div class="orow" style="padding-left:20px">&#9662; Collection</div><div class="orow dim" data-dec="Camera" style="padding-left:36px">&#9656; Camera</div>';
+ objs.forEach((m,i)=>{h+='<div class="orow'+(m===sel?' sel':'')+'" data-i="'+i+'" style="padding-left:36px">&#9656; '+esc(m.name)+'</div>'});
+ h+='<div class="orow dim" data-dec="Light" style="padding-left:36px">&#9656; Light</div>';o.innerHTML=h;
+ o.querySelectorAll('[data-i]').forEach(e=>e.onclick=()=>select(objs[+e.dataset.i]));
+ o.querySelectorAll('[data-dec]').forEach(e=>e.onclick=()=>toast(e.dataset.dec+' is view-only in this version'))}
+
+/* ---- properties ---- */
+{let h='';[['Location','p'],['Rotation','r'],['Scale','s']].forEach(([g,k])=>{for(let i=0;i<3;i++)h+='<div class="row"><span class="lab">'+(i?['','Y','Z'][i]:g+' X')+'</span><input type="text" class="f" data-k="'+k+'" data-i="'+i+'"></div>';h+='<div style="height:4px"></div>'});$('#tf').innerHTML=h}
+const F=$$('.f');
+function fmt(k,i){const a=k==='p'?sel.position:k==='r'?sel.rotation:sel.scale,v=[a.x,a.y,a.z][i];return k==='p'?r3(v)+' m':k==='r'?r3(v*180/Math.PI)+'\u00b0':v.toFixed(3)}
+function refreshProps(){$('#pnone').style.display=sel?'none':'block';$('#pc').style.display=sel?'block':'none';if(!sel)return;
+ F.forEach(f=>{if(document.activeElement!==f)f.value=fmt(f.dataset.k,+f.dataset.i)});
+ if(document.activeElement!==$('#nm'))$('#nm').value=sel.name;
+ const m=sel.material;if(document.activeElement!==$('#rg'))$('#rg').value=m.roughness;if(document.activeElement!==$('#mt'))$('#mt').value=m.metalness;$('#mcol').value='#'+m.color.getHexString()}
+F.forEach(f=>{f.onfocus=()=>{f.value=f.value.replace(/[^0-9eE+\-.]/g,'');f.select()};
+ f.onchange=()=>{if(!sel)return;const v=parseFloat(f.value),i=+f.dataset.i,k=f.dataset.k;if(isNaN(v)){refreshProps();return}
+  if(k==='p')sel.position.setComponent(i,v);else if(k==='r')sel.rotation['xyz'[i]]=v*Math.PI/180;else sel.scale.setComponent(i,Math.max(.001,v));
+  outline.setFromObject(sel);commit()};
+ f.onblur=()=>refreshProps()});
+$('#nm').onchange=()=>{const n=$('#nm').value.trim();if(sel&&n){sel.name=n;renderOutliner();hud();commit()}};
+$('#rg').oninput=()=>{if(sel)sel.material.roughness=+$('#rg').value};$('#mt').oninput=()=>{if(sel)sel.material.metalness=+$('#mt').value};
+$('#mcol').oninput=()=>{if(sel)sel.material.color.set($('#mcol').value)};
+['#rg','#mt','#mcol'].forEach(s=>$(s).onchange=()=>commit());
+
+/* ---- undo / redo ---- */
+function snapshot(){return JSON.stringify(objs.map(o=>({t:o.userData.type,n:o.name,c:o.material.color.getHexString(),p:o.position.toArray(),r:[o.rotation.x,o.rotation.y,o.rotation.z],s:o.scale.toArray(),m:[o.material.roughness,o.material.metalness],g:o.userData.edited?Array.from(o.geometry.attributes.position.array):null})))}
+function restore(js){exitEdit();objs.forEach(o=>{scene.remove(o);o.geometry.dispose();o.material.dispose()});objs.length=0;
+ JSON.parse(js).forEach(d=>{const m=makeMesh(d.t,'#'+d.c,d.n);if(d.m){m.material.roughness=d.m[0];m.material.metalness=d.m[1]}
+  if(d.g){m.geometry.attributes.position.array.set(d.g);m.geometry.attributes.position.needsUpdate=true;m.geometry.computeVertexNormals();m.userData.edited=true}
+  m.position.fromArray(d.p);m.rotation.set(...d.r);m.scale.fromArray(d.s);scene.add(m);objs.push(m)});select(null)}
+function commit(){hist.push(snapshot());if(hist.length>60)hist.shift();fut=[]}
+function undo(){if(hist.length>1){fut.push(hist.pop());restore(hist[hist.length-1])}else toast('Nothing to undo')}
+function redo(){if(fut.length){const s=fut.pop();hist.push(s);restore(s)}else toast('Nothing to redo')}
+function del(){if(!sel)return toast('Select an object');scene.remove(sel);objs.splice(objs.indexOf(sel),1);select(null);commit()}
+function dup(){if(!sel)return toast('Select an object');const m=makeMesh(sel.userData.type,'#'+sel.material.color.getHexString());
+ m.position.copy(sel.position);m.rotation.copy(sel.rotation);m.scale.copy(sel.scale);m.material.roughness=sel.material.roughness;m.material.metalness=sel.material.metalness;
+ if(sel.userData.edited){m.geometry.attributes.position.array.set(sel.geometry.attributes.position.array);m.geometry.attributes.position.needsUpdate=true;m.userData.edited=true}
+ addObj(m);commit()}
+function focus(){if(sel)orb.target.copy(sel.position);else orb.target.set(0,0,0)}
+function toggleWire(){wire=!wire;$('#wire').classList.toggle('on',wire);objs.forEach(o=>o.material.wireframe=wire)}
+function exportObj(){
+ let out='# BlenderMobile OBJ\n',off=1;
+ objs.forEach(o=>{o.updateMatrixWorld(true);const g=o.geometry,pos=g.attributes.position,idx=g.index;out+='o '+o.name.replace(/\s/g,'_')+'\n';
+  const v=V(0,0,0);for(let k=0;k<pos.count;k++){v.fromBufferAttribute(pos,k).applyMatrix4(o.matrixWorld);out+='v '+v.x.toFixed(5)+' '+v.z.toFixed(5)+' '+(-v.y).toFixed(5)+'\n'}
+  const n=idx?idx.count:pos.count;for(let k=0;k<n;k+=3){const a=(idx?idx.getX(k):k)+off,b=(idx?idx.getX(k+1):k+1)+off,c=(idx?idx.getX(k+2):k+2)+off;out+='f '+a+' '+b+' '+c+'\n'}off+=pos.count});
+ if(!objs.length)return toast('Scene is empty');
+ try{const url=URL.createObjectURL(new Blob([out],{type:'text/plain'}));const a=document.createElement('a');a.href=url;a.download='blendermobile.obj';document.body.appendChild(a);a.click();a.remove()}catch(e){}
+ try{navigator.clipboard.writeText(out);toast('OBJ exported and copied to clipboard')}catch(e){toast('OBJ exported')}}
+
+/* ---- projects: save / new / open ---- */
+const PK='bm_projects',GEN=JSON.stringify([{t:'cube',n:'Cube',c:'cccccc',p:[0,0,0],r:[0,0,0],s:[1,1,1],m:[.5,0],g:null}]);
+function getProjects(){try{return JSON.parse(localStorage.getItem(PK)||'{}')}catch(e){return{}}}
+function putProjects(p){try{localStorage.setItem(PK,JSON.stringify(p));return true}catch(e){toast('Could not save on this device');return false}}
+function title(){$('#pname').textContent=curName||'Untitled'}
+function saveAs(name){const p=getProjects();p[name]={t:Date.now(),d:snapshot(),o:[orb.yaw,orb.pitch,orb.dist,orb.target.x,orb.target.y,orb.target.z]};if(putProjects(p)){curName=name;title();toast('Saved "'+name+'"')}}
+function askName(){$('#mtitle').textContent='Save project as';$('#minput').value=curName||'Untitled';$('#modal').style.display='flex';setTimeout(()=>$('#minput').focus(),60)}
+function doSave(){curName?saveAs(curName):askName()}
+$('#mcancel').onclick=()=>$('#modal').style.display='none';
+$('#mok').onclick=()=>{const n=$('#minput').value.trim();if(!n)return;$('#modal').style.display='none';saveAs(n)};
+function hideSplash(){started=true;$('#splash').style.display='none'}
+function showSplash(){renderProjects();$('#n-back').style.display=started?'block':'none';$('#splash').style.display='flex'}
+function newProject(kind){restore(kind==='general'?GEN:'[]');resetView();hist=[snapshot()];fut=[];curName=null;title();if(objs[0])select(objs[0]);hideSplash()}
+function openProject(n){const p=getProjects()[n];if(!p)return;restore(p.d);if(p.o){orb.yaw=p.o[0];orb.pitch=p.o[1];orb.dist=p.o[2];orb.target.set(p.o[3],p.o[4],p.o[5])}hist=[snapshot()];fut=[];curName=n;title();hideSplash();toast('Opened "'+n+'"')}
+function renderProjects(){const p=getProjects(),names=Object.keys(p).sort((a,b)=>p[b].t-p[a].t),l=$('#plist');
+ if(!names.length){l.innerHTML='<div class="mute pad">No saved projects yet. Use File, then Save.</div>';return}
+ l.innerHTML='';names.forEach(n=>{const r=document.createElement('div');r.className='prow';
+  const b=document.createElement('button');b.className='pname';b.innerHTML='<b>'+esc(n)+'</b><br><span class="mute">'+new Date(p[n].t).toLocaleString()+'</span>';b.onclick=()=>openProject(n);
+  const d=document.createElement('button');d.textContent='\u2715';let armed=false;
+  d.onclick=()=>{if(!armed){armed=true;d.textContent='Delete?';setTimeout(()=>{armed=false;d.textContent='\u2715'},2500)}else{const q=getProjects();delete q[n];putProjects(q);renderProjects()}};
+  r.append(b,d);l.appendChild(r)})}
+$('#n-gen').onclick=()=>newProject('general');$('#n-emp').onclick=()=>newProject('empty');$('#n-back').onclick=hideSplash;
+
+/* ---- menus & toolbars ---- */
+const MENUS={
+ file:()=>[['New\u2026',showSplash],['Open\u2026',showSplash],['Save',doSave],['Save As\u2026',askName],['Export OBJ',exportObj]],
+ edit:()=>[['Undo',undo],['Redo',redo],['Duplicate',dup],['Delete',del]],
+ render:()=>[['Render Image',T],['Render Animation',T]],
+ window:()=>[['Toggle Fullscreen',T],['Toggle System Console',T]],
+ help:()=>[['About BlenderMobile',()=>toast('BlenderMobile test 1.0, a touch 3D modeler')],['Controls',()=>toast('Tap: select. Drag: orbit. Two fingers: pan and zoom.')]],
+ view:()=>[['Frame Selected',focus],['Reset View',resetView],['Wireframe',toggleWire]],
+ select:()=>[['All',selAll],['None',selNone]],
+ add:()=>Object.keys(NAMES).map(t=>[NAMES[t],()=>addPrim(t)]),
+ object:()=>[['Duplicate',dup],['Delete',del],['Frame Selected',focus]]};
+const menuEl=$('#menu');let menuFor=null;
+function closeMenu(){menuEl.style.display='none';menuFor=null}
+function showMenu(btn,items){if(menuFor===btn){closeMenu();return}menuFor=btn;menuEl.innerHTML='';
+ items.forEach(([l,fn])=>{const b=document.createElement('button');b.textContent=l;b.onclick=()=>{closeMenu();fn()};menuEl.appendChild(b)});
+ menuEl.style.display='block';const r=btn.getBoundingClientRect();menuEl.style.left=Math.max(4,Math.min(r.left,innerWidth-menuEl.offsetWidth-4))+'px';menuEl.style.top=r.bottom+2+'px'}
+$$('[data-menu]').forEach(b=>b.onclick=()=>showMenu(b,MENUS[b.dataset.menu]()));
+document.addEventListener('pointerdown',e=>{if(menuFor&&!menuEl.contains(e.target)&&!e.target.closest('[data-menu]'))closeMenu()},true);
+$('#addq').onclick=e=>showMenu(e.currentTarget,MENUS.add());
+$$('[data-ws]').forEach(b=>b.onclick=()=>{const w=b.dataset.ws;if(w==='Layout'||w==='Modeling'){$$('[data-ws]').forEach(x=>x.classList.toggle('on',x===b));w==='Modeling'?enterEdit():exitEdit()}else toast(w+' workspace is not in this version yet')});
+$$('.tlb').forEach(b=>b.onclick=()=>toast('Animation is not in this version yet'));
+$$('[data-m]').forEach(b=>b.onclick=()=>{mode=b.dataset.m;$$('[data-m]').forEach(x=>x.classList.toggle('on',x===b))});
 $$('[data-ax]').forEach(b=>b.onclick=()=>{axis=b.dataset.ax;$$('[data-ax]').forEach(x=>x.classList.toggle('on',x===b))});
-$('#snap').onclick=e=>{snap=!snap;e.target.textContent='Snap '+(snap?'on':'off');e.target.classList.toggle('on',snap)};
-$('#wire').onclick=e=>{wire=!wire;e.target.classList.toggle('on',wire);objs.forEach(o=>o.material.wireframe=wire)};
-$('#dup').onclick=()=>{if(!sel)return toast('Select an object');const m=makeMesh(sel.userData.type,'#'+sel.material.color.getHexString());
-  m.position.copy(sel.position).add(new THREE.Vector3(.5,0,.5));m.rotation.copy(sel.rotation);m.scale.copy(sel.scale);m.material.roughness=sel.material.roughness;m.material.metalness=sel.material.metalness;if(sel.userData.edited){m.geometry.attributes.position.array.set(sel.geometry.attributes.position.array);m.geometry.attributes.position.needsUpdate=true;m.userData.edited=true}addObj(m);commit()};
-$('#del').onclick=()=>{if(!sel)return toast('Select an object');scene.remove(sel);objs.splice(objs.indexOf(sel),1);select(null);commit()};
-$('#frame').onclick=()=>{if(sel)orb.target.copy(sel.position);else orb.target.set(0,.5,0)};
-$('#save').onclick=()=>{try{localStorage.setItem('bm_scene',snapshot());toast('Saved')}catch(e){toast('Save failed')}};
-$('#load').onclick=()=>{try{const s=localStorage.getItem('bm_scene');if(s){restore(s);commit();toast('Loaded')}else toast('No save yet')}catch(e){toast('Load failed')}};
-$('#exp').onclick=()=>{
-  let out='# BlenderMobile OBJ\n',off=1;
-  objs.forEach((o,i)=>{o.updateMatrixWorld(true);const g=o.geometry,pos=g.attributes.position,idx=g.index;out+='o obj'+i+'\n';
-    const v=new THREE.Vector3();for(let k=0;k<pos.count;k++){v.fromBufferAttribute(pos,k).applyMatrix4(o.matrixWorld);out+='v '+v.x.toFixed(5)+' '+v.y.toFixed(5)+' '+v.z.toFixed(5)+'\n'}
-    const n=idx?idx.count:pos.count;for(let k=0;k<n;k+=3){const a=(idx?idx.getX(k):k)+off,b=(idx?idx.getX(k+1):k+1)+off,c=(idx?idx.getX(k+2):k+2)+off;out+='f '+a+' '+b+' '+c+'\n'}
-    off+=pos.count});
-  const url=URL.createObjectURL(new Blob([out],{type:'text/plain'}));const a=document.createElement('a');a.href=url;a.download='blendermobile.obj';
-  document.body.appendChild(a);a.click();a.remove();toast(objs.length?'Exported OBJ':'Scene is empty')};
+$('#snap').onclick=e=>{snap=!snap;e.currentTarget.classList.toggle('on',snap)};
+$('#wire').onclick=toggleWire;
+$('#undo').onclick=undo;$('#redo').onclick=redo;$('#savebtn').onclick=doSave;
+$('#selall').onclick=selAll;
+function selAll(){if(!editMode)return toast('Select all works in Edit Mode');if(vsel.size===groups.length)vsel.clear();else groups.forEach((g,j)=>vsel.add(j));paintPts();hud()}
+function selNone(){if(editMode){vsel.clear();paintPts();hud()}else select(null)}
 
 /* ---- edit mode ---- */
-let editMode=false,groups=[],vsel=new Set(),pts=null,lastPt=null;
 function buildPts(){
-  if(pts){sel.remove(pts);pts.geometry.dispose()}
-  const pos=sel.geometry.attributes.position,map=new Map();groups=[];
-  for(let i=0;i<pos.count;i++){const k=pos.getX(i).toFixed(3)+','+pos.getY(i).toFixed(3)+','+pos.getZ(i).toFixed(3);let g=map.get(k);if(!g){g={ids:[]};map.set(k,g);groups.push(g)}g.ids.push(i)}
-  const pa=new Float32Array(groups.length*3),ca=new Float32Array(groups.length*3);
-  groups.forEach((g,j)=>{pa[j*3]=pos.getX(g.ids[0]);pa[j*3+1]=pos.getY(g.ids[0]);pa[j*3+2]=pos.getZ(g.ids[0])});
-  const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(pa,3));geo.setAttribute('color',new THREE.BufferAttribute(ca,3));
-  pts=new THREE.Points(geo,new THREE.PointsMaterial({size:16,sizeAttenuation:false,vertexColors:true,depthTest:false}));pts.renderOrder=10;pts.frustumCulled=false;sel.add(pts);paintPts()}
+ if(pts){sel.remove(pts);pts.geometry.dispose()}
+ const pos=sel.geometry.attributes.position,map=new Map();groups=[];
+ for(let i=0;i<pos.count;i++){const k=pos.getX(i).toFixed(3)+','+pos.getY(i).toFixed(3)+','+pos.getZ(i).toFixed(3);let g=map.get(k);if(!g){g={ids:[]};map.set(k,g);groups.push(g)}g.ids.push(i)}
+ const pa=new Float32Array(groups.length*3),ca=new Float32Array(groups.length*3);
+ groups.forEach((g,j)=>{pa[j*3]=pos.getX(g.ids[0]);pa[j*3+1]=pos.getY(g.ids[0]);pa[j*3+2]=pos.getZ(g.ids[0])});
+ const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(pa,3));geo.setAttribute('color',new THREE.BufferAttribute(ca,3));
+ pts=new THREE.Points(geo,new THREE.PointsMaterial({size:16,sizeAttenuation:false,vertexColors:true,depthTest:false}));pts.renderOrder=10;pts.frustumCulled=false;sel.add(pts);paintPts()}
 function paintPts(){const ca=pts.geometry.attributes.color;groups.forEach((g,j)=>{const s=vsel.has(j);ca.setXYZ(j,1,s?.49:1,s?.05:1)});ca.needsUpdate=true}
-function enterEdit(){if(!sel)return toast('Select an object first');editMode=true;vsel.clear();outline.visible=false;buildPts();$('#edit').classList.add('on');hud();toast('Edit mode')}
-function exitEdit(){if(!editMode)return;editMode=false;if(pts){if(pts.parent)pts.parent.remove(pts);pts.geometry.dispose()}pts=null;vsel.clear();$('#edit').classList.remove('on');if(sel)outline.visible=true;hud()}
-function vWorld(j){const p=pts.geometry.attributes.position;return new THREE.Vector3(p.getX(j),p.getY(j),p.getZ(j)).applyMatrix4(sel.matrixWorld)}
-function nearV(x,y,r,onlySel){let best=-1,bd=r;sel.updateMatrixWorld(true);groups.forEach((g,j)=>{if(onlySel&&!vsel.has(j))return;const v=vWorld(j).project(camera);const sx=(v.x+1)/2*innerWidth,sy=(1-v.y)/2*innerHeight,d=Math.hypot(sx-x,sy-y);if(v.z<1&&d<bd){bd=d;best=j}});return best}
-function moveVerts(dw){sel.updateMatrixWorld(true);const pos=sel.geometry.attributes.position,pp=pts.geometry.attributes.position;
-  vsel.forEach(j=>{const l=sel.worldToLocal(vWorld(j).add(dw));pp.setXYZ(j,l.x,l.y,l.z);groups[j].ids.forEach(i=>pos.setXYZ(i,l.x,l.y,l.z))});
-  pos.needsUpdate=true;pp.needsUpdate=true;sel.geometry.computeVertexNormals();sel.userData.edited=true}
+function enterEdit(){if(!sel){toast('Select an object first');return}editMode=true;vsel.clear();outline.visible=false;buildPts();$('#edit').classList.add('on');$('#edit').innerHTML='Edit Mode &#9662;';hud()}
+function exitEdit(){if(!editMode)return;editMode=false;if(pts){if(pts.parent)pts.parent.remove(pts);pts.geometry.dispose()}pts=null;vsel.clear();$('#edit').classList.remove('on');$('#edit').innerHTML='Object Mode &#9662;';if(sel)outline.visible=true;hud()}
 $('#edit').onclick=()=>editMode?exitEdit():enterEdit();
-$('#selall').onclick=()=>{if(!editMode)return toast('Turn on Edit first');if(vsel.size===groups.length)vsel.clear();else groups.forEach((g,j)=>vsel.add(j));paintPts();hud()};
-$('#mat').onclick=()=>{if(!sel)return toast('Select an object');if(sheet.classList.contains('show')&&sheet.dataset.k==='mat'){sheet.classList.remove('show');return}
-  sheet.dataset.k='mat';sheet.classList.add('show');
-  sheet.innerHTML='<div style="width:100%">Roughness<input type="range" id="rg" min="0" max="1" step=".01"></div><div style="width:100%">Metalness<input type="range" id="mt" min="0" max="1" step=".01"></div>';
-  const rg=$('#rg'),mt=$('#mt');rg.value=sel.material.roughness;mt.value=sel.material.metalness;
-  rg.oninput=()=>{sel.material.roughness=+rg.value};mt.oninput=()=>{sel.material.metalness=+mt.value};rg.onchange=mt.onchange=()=>commit()};
+function vWorld(j){const p=pts.geometry.attributes.position;return V(p.getX(j),p.getY(j),p.getZ(j)).applyMatrix4(sel.matrixWorld)}
+function nearV(x,y,r,onlySel){const rc=cv.getBoundingClientRect();let best=-1,bd=r;sel.updateMatrixWorld(true);
+ groups.forEach((g,j)=>{if(onlySel&&!vsel.has(j))return;const v=vWorld(j).project(camera);const sx=(v.x+1)/2*rc.width+rc.left,sy=(1-v.y)/2*rc.height+rc.top,d=Math.hypot(sx-x,sy-y);if(v.z<1&&d<bd){bd=d;best=j}});return best}
+function moveVerts(dw){sel.updateMatrixWorld(true);const pos=sel.geometry.attributes.position,pp=pts.geometry.attributes.position;
+ vsel.forEach(j=>{const l=sel.worldToLocal(vWorld(j).add(dw));pp.setXYZ(j,l.x,l.y,l.z);groups[j].ids.forEach(i=>pos.setXYZ(i,l.x,l.y,l.z))});
+ pos.needsUpdate=true;pp.needsUpdate=true;sel.geometry.computeVertexNormals();sel.userData.edited=true}
 
 /* ---- touch input ---- */
-const ray=new THREE.Raycaster(),ptrs=new Map();
-let gesture=null,dragPlane=new THREE.Plane(),dragOff=new THREE.Vector3(),moved=false,startT=0,startXY=[0,0],dirty=false;
-function ndc(x,y){return new THREE.Vector2(x/innerWidth*2-1,-(y/innerHeight)*2+1)}
+const ray=new THREE.Raycaster(),ptrs=new Map(),dragPlane=new THREE.Plane(),dragOff=V(0,0,0);
+let gesture=null,moved=false,startT=0,startXY=[0,0],dirty=false;
+function ndc(x,y){const r=cv.getBoundingClientRect();return new THREE.Vector2((x-r.left)/r.width*2-1,-((y-r.top)/r.height)*2+1)}
 function pick(x,y){ray.setFromCamera(ndc(x,y),camera);const h=ray.intersectObjects(objs,false);return h.length?h[0]:null}
-const cv=renderer.domElement;
 cv.addEventListener('pointerdown',e=>{
-  cv.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});moved=false;sheet.classList.remove('show');
-  if(ptrs.size===1){startT=Date.now();startXY=[e.clientX,e.clientY];
-    if(editMode){const j=nearV(e.clientX,e.clientY,40,true);
-      if(j>=0){gesture='vert';const c=new THREE.Vector3();vsel.forEach(k=>c.add(vWorld(k)));c.divideScalar(vsel.size);const n=new THREE.Vector3();camera.getWorldDirection(n);
-        dragPlane.setFromNormalAndCoplanarPoint(n,c);ray.setFromCamera(ndc(e.clientX,e.clientY),camera);lastPt=new THREE.Vector3();if(!ray.ray.intersectPlane(dragPlane,lastPt))lastPt=null}
-      else gesture='orbit';return}
-    const h=pick(e.clientX,e.clientY);
-    if(sel&&h&&h.object===sel){gesture='obj';
-      const n=new THREE.Vector3();camera.getWorldDirection(n);
-      if(axis==='y'){n.y=0;if(n.lengthSq()<1e-4)n.set(0,0,1);n.normalize()}
-      dragPlane.setFromNormalAndCoplanarPoint(n,sel.position);
-      const p=new THREE.Vector3();ray.setFromCamera(ndc(e.clientX,e.clientY),camera);ray.ray.intersectPlane(dragPlane,p);dragOff.copy(sel.position).sub(p||sel.position)}
-    else gesture='orbit'}
-  else{gesture='cam2'}
-});
+ cv.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});moved=false;
+ if(ptrs.size===1){startT=Date.now();startXY=[e.clientX,e.clientY];
+  if(editMode){const j=nearV(e.clientX,e.clientY,40,true);
+   if(j>=0){gesture='vert';const c=V(0,0,0);vsel.forEach(k=>c.add(vWorld(k)));c.divideScalar(vsel.size);const n=V(0,0,0);camera.getWorldDirection(n);
+    dragPlane.setFromNormalAndCoplanarPoint(n,c);ray.setFromCamera(ndc(e.clientX,e.clientY),camera);lastPt=V(0,0,0);if(!ray.ray.intersectPlane(dragPlane,lastPt))lastPt=null}
+   else gesture='orbit';return}
+  const h=pick(e.clientX,e.clientY);
+  if(sel&&h&&h.object===sel&&mode!=='select'){gesture='obj';
+   const n=V(0,0,0);camera.getWorldDirection(n);
+   if(axis==='z'){n.z=0;if(n.lengthSq()<1e-4)n.set(0,1,0);n.normalize()}
+   dragPlane.setFromNormalAndCoplanarPoint(n,sel.position);
+   const p=V(0,0,0);ray.setFromCamera(ndc(e.clientX,e.clientY),camera);ray.ray.intersectPlane(dragPlane,p);dragOff.copy(sel.position).sub(p)}
+  else gesture='orbit'}
+ else gesture='cam2'});
 cv.addEventListener('pointermove',e=>{
-  const p=ptrs.get(e.pointerId);if(!p)return;
-  const dx=e.clientX-p.x,dy=e.clientY-p.y;
-  if(Math.abs(e.clientX-startXY[0])+Math.abs(e.clientY-startXY[1])>8)moved=true;
-  if(gesture==='cam2'&&ptrs.size===2){
-    const o=[...ptrs.entries()].find(([id])=>id!==e.pointerId)[1];
-    const before=Math.hypot(p.x-o.x,p.y-o.y),after=Math.hypot(e.clientX-o.x,e.clientY-o.y);
-    orb.dist=Math.max(1.5,Math.min(120,orb.dist*before/Math.max(after,1)));
-    const right=new THREE.Vector3().setFromMatrixColumn(camera.matrix,0),up=new THREE.Vector3().setFromMatrixColumn(camera.matrix,1);
-    const k=orb.dist*.0012;orb.target.addScaledVector(right,-dx*k/2).addScaledVector(up,dy*k/2)}
-  else if(gesture==='orbit'&&ptrs.size===1){orb.yaw-=dx*.008;orb.pitch+=dy*.008}
-  else if(gesture==='vert'&&ptrs.size===1&&sel&&lastPt){ray.setFromCamera(ndc(e.clientX,e.clientY),camera);const pt=new THREE.Vector3();
-    if(ray.ray.intersectPlane(dragPlane,pt)){const d=pt.clone().sub(lastPt);if(axis!=='free'){const f={x:0,y:0,z:0};f[axis]=d[axis];d.set(f.x,f.y,f.z)}moveVerts(d);lastPt.copy(pt);dirty=true}}
-  else if(gesture==='obj'&&ptrs.size===1&&sel){
-    if(mode==='move'){const pt=new THREE.Vector3();ray.setFromCamera(ndc(e.clientX,e.clientY),camera);
-      if(ray.ray.intersectPlane(dragPlane,pt)){pt.add(dragOff);
-        if(axis==='free')sel.position.copy(pt);
-        else{sel.position[axis]=pt[axis]}
-        if(snap)sel.position.set(Math.round(sel.position.x*2)/2,Math.round(sel.position.y*2)/2,Math.round(sel.position.z*2)/2)}}
-    else if(mode==='rotate'){const st=snap?0:0;const a=dx*.012,b=dy*.012;
-      if(axis==='free'){sel.rotation.y+=a;sel.rotation.x+=b}else if(axis==='x')sel.rotation.x+=a;else if(axis==='y')sel.rotation.y+=a;else sel.rotation.z+=a;
-      if(snap){const q=Math.PI/12;sel.rotation.set(Math.round(sel.rotation.x/q)*q,Math.round(sel.rotation.y/q)*q,Math.round(sel.rotation.z/q)*q)}}
-    else if(mode==='scale'){const f=Math.max(.05,1-dy*.01);
-      if(axis==='free')sel.scale.multiplyScalar(f);else sel.scale[axis]=Math.max(.05,sel.scale[axis]*f)}
-    dirty=true;outline.setFromObject(sel);hud()}
-  p.x=e.clientX;p.y=e.clientY;
-});
+ const p=ptrs.get(e.pointerId);if(!p)return;
+ const dx=e.clientX-p.x,dy=e.clientY-p.y;
+ if(Math.abs(e.clientX-startXY[0])+Math.abs(e.clientY-startXY[1])>8)moved=true;
+ if(gesture==='cam2'&&ptrs.size===2){
+  const o=[...ptrs.entries()].find(([id])=>id!==e.pointerId)[1];
+  const before=Math.hypot(p.x-o.x,p.y-o.y),after=Math.hypot(e.clientX-o.x,e.clientY-o.y);
+  orb.dist=Math.max(1.5,Math.min(120,orb.dist*before/Math.max(after,1)));
+  const right=V(0,0,0).setFromMatrixColumn(camera.matrix,0),up=V(0,0,0).setFromMatrixColumn(camera.matrix,1),k=orb.dist*.0012;
+  orb.target.addScaledVector(right,-dx*k/2).addScaledVector(up,dy*k/2)}
+ else if(gesture==='orbit'&&ptrs.size===1){orb.yaw-=dx*.008;orb.pitch+=dy*.008}
+ else if(gesture==='vert'&&ptrs.size===1&&sel&&lastPt){ray.setFromCamera(ndc(e.clientX,e.clientY),camera);const pt=V(0,0,0);
+  if(ray.ray.intersectPlane(dragPlane,pt)){const d=pt.clone().sub(lastPt);if(axis!=='free'){const f={x:0,y:0,z:0};f[axis]=d[axis];d.set(f.x,f.y,f.z)}moveVerts(d);lastPt.copy(pt);dirty=true}}
+ else if(gesture==='obj'&&ptrs.size===1&&sel){
+  if(mode==='move'){const pt=V(0,0,0);ray.setFromCamera(ndc(e.clientX,e.clientY),camera);
+   if(ray.ray.intersectPlane(dragPlane,pt)){pt.add(dragOff);if(axis==='free')sel.position.copy(pt);else sel.position[axis]=pt[axis];
+    if(snap)sel.position.set(Math.round(sel.position.x*2)/2,Math.round(sel.position.y*2)/2,Math.round(sel.position.z*2)/2)}}
+  else if(mode==='rotate'){const a=dx*.012,b=dy*.012;
+   if(axis==='free'){sel.rotation.z+=a;sel.rotation.x+=b}else sel.rotation[axis]+=a;
+   if(snap){const q=Math.PI/12;sel.rotation.set(Math.round(sel.rotation.x/q)*q,Math.round(sel.rotation.y/q)*q,Math.round(sel.rotation.z/q)*q)}}
+  else if(mode==='scale'){const f=Math.max(.05,1-dy*.01);if(axis==='free')sel.scale.multiplyScalar(f);else sel.scale[axis]=Math.max(.05,sel.scale[axis]*f)}
+  dirty=true;outline.setFromObject(sel);hud()}
+ p.x=e.clientX;p.y=e.clientY});
 function up(e){
-  if(!ptrs.has(e.pointerId))return;
-  const wasTap=!moved&&Date.now()-startT<300&&ptrs.size===1;ptrs.delete(e.pointerId);
-  if(wasTap){if(editMode){const j=nearV(e.clientX,e.clientY,36,false);if(j>=0){vsel.has(j)?vsel.delete(j):vsel.add(j)}else vsel.clear();paintPts();hud()}else{const h=pick(e.clientX,e.clientY);select(h?h.object:null)}}
-  if(dirty&&ptrs.size===0){commit();dirty=false}
-  if(ptrs.size===0)gesture=null;else if(ptrs.size===1){gesture='orbit'}
-}
+ if(!ptrs.has(e.pointerId))return;
+ const wasTap=!moved&&Date.now()-startT<300&&ptrs.size===1;ptrs.delete(e.pointerId);
+ if(wasTap){if(editMode){const j=nearV(e.clientX,e.clientY,36,false);if(j>=0){vsel.has(j)?vsel.delete(j):vsel.add(j)}else vsel.clear();paintPts();hud()}
+  else{const h=pick(e.clientX,e.clientY);select(h?h.object:null)}}
+ if(dirty&&ptrs.size===0){commit();dirty=false;hud()}
+ if(ptrs.size===0)gesture=null;else if(ptrs.size===1)gesture='orbit'}
 cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
 cv.addEventListener('wheel',e=>{orb.dist=Math.max(1.5,Math.min(120,orb.dist*(1+e.deltaY*.001)))},{passive:true});
 
-/* ---- start scene ---- */
-const first=makeMesh('cube','#cccccc');first.position.set(0,.5,0);scene.add(first);objs.push(first);hist=[snapshot()];hud();
-(function loop(){requestAnimationFrame(loop);placeCam();if(sel&&ptrs.size===0)outline.setFromObject(sel);renderer.render(scene,camera)})();
+/* ---- start ---- */
+restore(GEN);select(objs[0]);hist=[snapshot()];renderProjects();title();
+(function loop(){requestAnimationFrame(loop);placeCam();if(sel&&!editMode&&ptrs.size===0)outline.setFromObject(sel);renderer.render(scene,camera);drawGizmo()})();
 })();
 </script>
 </body>
