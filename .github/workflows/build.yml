@@ -17,6 +17,19 @@ jobs:
       - run: npm install
       - run: npx cap add android
       - run: npx cap sync android
+      - name: Set app icon
+        run: |
+          pip install pillow
+          python3 - <<'PY'
+          from PIL import Image
+          import shutil
+          res='android/app/src/main/res'
+          shutil.rmtree(res+'/mipmap-anydpi-v26',ignore_errors=True)
+          src=Image.open('assets/icon.png').convert('RGBA')
+          for d,z in {'mdpi':48,'hdpi':72,'xhdpi':96,'xxhdpi':144,'xxxhdpi':192}.items():
+              for n in ['ic_launcher','ic_launcher_round']:
+                  src.resize((z,z)).save(f'{res}/mipmap-{d}/{n}.png')
+          PY
       - name: Build debug APK
         run: cd android && chmod +x gradlew && ./gradlew assembleDebug
       - name: Rename APK
