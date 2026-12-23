@@ -1,381 +1,1127 @@
 <!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<title>BlenderMobile</title>
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<html lang="en"><head><meta charset="utf-8">
+<title>Blender UI</title>
+<meta name="claude:search" content="A browser replica of the Blender 3.x interface: dark theme, 3D viewport with a cube, outliner, properties editor with modifier stack, timeline with keyframes, workspaces and a preferences window. Also called a Blender clone or 3D editor UI.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>
-:root{--bg0:#1d1d1d;--bg1:#282828;--bg2:#303030;--bg3:#3d3d3d;--fld:#545454;--ink:#d9d9d9;--mute:#999;--blue:#4772b3;
---t:env(safe-area-inset-top,0px);--l:env(safe-area-inset-left,0px);--r:env(safe-area-inset-right,0px);--b:env(safe-area-inset-bottom,0px)}
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;touch-action:none}
-html,body{margin:0;height:100%;background:var(--bg0);color:var(--ink);font:12px -apple-system,Roboto,"Segoe UI","DejaVu Sans",sans-serif;overflow:hidden}
-#app{position:fixed;inset:0;display:flex;flex-direction:column;padding:var(--t) var(--r) var(--b) var(--l)}
-button{font:inherit;color:var(--ink);background:transparent;border:0;border-radius:4px;height:28px;padding:0 9px;white-space:nowrap;flex:0 0 auto}
-button:active{background:var(--blue)}
-button.on{background:var(--blue);color:#fff}
-.bar{display:flex;align-items:center;gap:2px;padding:0 4px;overflow-x:auto;touch-action:pan-x;flex:0 0 auto}
-#menubar{background:var(--bg1);height:32px}
-#vhead{background:var(--bg2);height:32px}
-.tab.on{background:var(--bg3)}
-.sep{width:1px;height:18px;background:#4a4a4a;margin:0 4px;flex:0 0 auto}
-.grow{flex:1}
-#pname{color:var(--mute);padding:0 8px;flex:0 0 auto}
-#main{flex:1;display:flex;min-height:0}
-#vp{flex:1;display:flex;flex-direction:column;min-width:0}
-#stage{flex:1;position:relative;min-height:0;overflow:hidden}
-#tools{position:absolute;left:4px;top:6px;display:flex;flex-direction:column;gap:3px;background:var(--bg2);padding:3px;border-radius:6px;z-index:2}
-#tools button{width:36px;height:36px;font-size:18px;padding:0}
-#hud{position:absolute;left:52px;top:6px;color:#ddd;font-size:12px;line-height:1.45;pointer-events:none;text-shadow:0 0 3px #000}
-#gizmo{position:absolute;right:6px;top:6px;width:100px;height:100px;pointer-events:none}
-#right{width:min(34%,290px);min-width:190px;display:flex;flex-direction:column;border-left:1px solid #111;background:var(--bg2)}
-#outl{flex:0 0 32%;background:var(--bg1);overflow-y:auto;touch-action:pan-y;padding:2px 0}
-.orow{height:26px;line-height:26px;padding-right:6px;white-space:nowrap}
-.orow.sel{background:#3b5278;color:#fff}.orow.dim{color:var(--mute)}
-#props{flex:1;overflow-y:auto;touch-action:pan-y;padding:6px 8px}
-.hd{margin:8px 0 3px;color:#fff;font-weight:600}
-.row{display:flex;align-items:center;gap:6px;margin:2px 0}
-.lab{width:70px;text-align:right;color:var(--mute);flex:0 0 auto}
-.row input[type=text]{flex:1;min-width:0;height:26px;background:var(--fld);color:#fff;border:0;border-radius:4px;text-align:center;font:inherit;touch-action:auto;user-select:text;-webkit-user-select:text}
-.row input[type=range]{flex:1;min-width:0;touch-action:auto;height:26px}
-.row input[type=color]{flex:1;height:26px;border:0;padding:0;background:none;touch-action:auto}
-.mute,.pad.mute{color:var(--mute)}.pad{padding:8px}
-#timeline{background:var(--bg2);flex:0 0 auto;border-top:1px solid #111}
-#tl{height:32px}
-#ruler{height:8px;margin:0 8px 2px;background:repeating-linear-gradient(90deg,#666 0 1px,transparent 1px 36px);opacity:.7}
-#status{height:20px;background:var(--bg1);display:flex;align-items:center;justify-content:space-between;padding:0 8px;color:var(--mute);font-size:11px;flex:0 0 auto;white-space:nowrap;overflow:hidden}
-#menu{position:fixed;display:none;background:var(--bg2);border:1px solid #111;border-radius:6px;padding:4px;z-index:50;min-width:160px;box-shadow:0 6px 20px #0009}
-#menu button{display:block;width:100%;text-align:left;height:36px}
-#toast{position:fixed;left:50%;bottom:calc(60px + var(--b));transform:translateX(-50%);background:#000d;padding:8px 14px;border-radius:18px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:300;max-width:90vw}
-.ov{position:fixed;inset:0;display:none;align-items:center;justify-content:center;z-index:100;background:#1d1d1df0;padding:var(--t) var(--r) var(--b) var(--l)}
-.card{background:var(--bg2);border:1px solid #111;border-radius:10px;padding:14px;width:min(640px,94vw);max-height:92vh;overflow:auto;touch-action:pan-y}
-#splash{display:flex}
-.shead{display:flex;gap:12px;align-items:center;margin-bottom:10px}.ttl{font-size:22px;color:#fff;font-weight:600}
-.cols{display:flex;gap:14px}.col{flex:1;min-width:0}.ch{color:var(--mute);margin-bottom:6px}
-.bigb{display:block;width:100%;height:44px;background:var(--bg3);margin-bottom:6px;font-size:14px;text-align:left;padding:0 12px}
-#plist{max-height:170px;overflow-y:auto;touch-action:pan-y}
-.prow{display:flex;gap:4px;margin-bottom:5px}
-.pname{flex:1;height:46px;background:var(--bg3);text-align:left;line-height:1.3;overflow:hidden}
-.prow>button:last-child{background:var(--bg3);width:64px}
-#modal .card{width:min(380px,92vw)}#minput{width:100%;height:36px;background:var(--fld);color:#fff;border:0;border-radius:4px;padding:0 10px;font-size:14px;touch-action:auto;user-select:text;-webkit-user-select:text;margin:10px 0}
-.mbtn{display:flex;gap:8px;justify-content:flex-end}.mbtn button{height:36px;padding:0 16px;background:var(--bg3)}
-#rotate{display:none;z-index:200;text-align:center;font-size:16px;line-height:1.6}
-@media (orientation:portrait) and (max-width:700px){#rotate{display:flex}}
-</style>
-</head>
-<body>
-<div id="app">
- <div id="menubar" class="bar">
-  <button data-menu="file">File</button><button data-menu="edit">Edit</button><button data-menu="render">Render</button><button data-menu="window">Window</button><button data-menu="help">Help</button>
-  <span class="sep"></span>
-  <button class="tab on" data-ws="Layout">Layout</button><button class="tab" data-ws="Modeling">Modeling</button><button class="tab" data-ws="Sculpting">Sculpting</button><button class="tab" data-ws="UV Editing">UV Editing</button><button class="tab" data-ws="Texture Paint">Texture Paint</button><button class="tab" data-ws="Shading">Shading</button><button class="tab" data-ws="Animation">Animation</button><button class="tab" data-ws="Rendering">Rendering</button>
-  <span class="grow"></span>
-  <button id="undo">&#8630;</button><button id="redo">&#8631;</button><button id="savebtn">Save</button><span id="pname">Untitled</span>
- </div>
- <div id="main">
+:root{--h:#303030;--p:#282828;--o:#1d1d1d;--f:#545454;--fd:#3d3d3d;--t:#e6e6e6;--t2:#a8a8a8;--bl:#4772b3;--sel:#334d80;--or:#ff9f1c;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;background:#1d1d1d;color:var(--t);font:11px/1.3 "Inter","Segoe UI","DejaVu Sans",Helvetica,sans-serif;overflow:hidden;user-select:none}
+#app{display:flex;flex-direction:column;height:100%;min-width:0}
+#top{display:flex;align-items:center;height:26px;background:var(--h);gap:2px;padding:0 6px;border-bottom:1px solid #000;overflow-x:auto;white-space:nowrap;flex:none}
+.logo{width:16px;height:16px;border-radius:50%;background:#ea7600;margin-right:4px;flex:none}
+.mn{padding:3px 7px;border-radius:3px;cursor:pointer;position:relative}.mn:hover{background:#4a4a4a}
+.ws{padding:4px 8px;cursor:pointer;color:var(--t2);border-radius:3px 3px 0 0}.ws.on{background:#4a4a4a;color:#fff}
+.sp{flex:1}
+.dd{position:fixed;background:#1b1b1b;border:1px solid #000;border-radius:4px;padding:3px;z-index:50;min-width:150px;box-shadow:0 4px 14px #000a}
+.dd div{padding:4px 12px;border-radius:3px;cursor:pointer}.dd div:hover{background:var(--bl)}
+#main{flex:1;display:flex;min-height:0;position:relative}
+#left{flex:1;display:flex;flex-direction:column;min-width:0}
+#vp{flex:1;position:relative;min-height:0;display:flex;flex-direction:column}
+.hd{height:26px;background:var(--h);display:flex;align-items:center;gap:4px;padding:0 6px;flex:none;overflow:hidden;white-space:nowrap}
+.btn{background:var(--f);border-radius:4px;padding:3px 9px;cursor:pointer;min-width:20px;text-align:center}.btn:hover{background:#656565}.btn.on{background:var(--bl);color:#fff}
+.hl{padding:3px 6px;cursor:pointer;border-radius:3px}.hl:hover{background:#4a4a4a}
+#vwrap{flex:1;position:relative;min-height:0;display:flex}
+#tb{position:absolute;left:0;top:6px;width:34px;z-index:5;display:flex;flex-direction:column;gap:2px;padding:2px}
+#tb .btn{width:30px;height:30px;padding:0;font-size:15px;display:flex;align-items:center;justify-content:center;background:#303030cc}
+#tb .btn.on{background:var(--bl)}
+#cv{flex:1;width:100%;height:100%;display:block;touch-action:none}
+#info{position:absolute;left:44px;top:8px;line-height:1.5;pointer-events:none;text-shadow:0 0 3px #000}
+#nav{position:absolute;right:14px;top:122px;display:flex;flex-direction:column;gap:6px}
+#nav .btn{width:26px;height:26px;border-radius:50%;padding:0;display:flex;align-items:center;justify-content:center;background:#3a3a3acc}
+#right{width:300px;display:flex;flex-direction:column;border-left:1px solid #000;flex:none}
+#out{height:34%;background:var(--o);display:flex;flex-direction:column;min-height:0}
+#props{flex:1;display:flex;flex-direction:column;background:var(--p);min-height:0;border-top:1px solid #000}
+.fl{background:var(--h);height:26px;display:flex;align-items:center;gap:4px;padding:0 6px;flex:none}
+.fl input{flex:1;min-width:0;background:var(--o);border:0;border-radius:10px;color:var(--t);padding:2px 8px;height:18px;font:inherit}
+#tree{flex:1;overflow:auto;padding:3px 0}
+.row{display:flex;align-items:center;height:20px;padding-right:6px;cursor:default;white-space:nowrap}
+.row.s{background:var(--sel)}.row.a{background:#4772b3}
+.row .nm{flex:1;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center;gap:4px}
+.arr{width:12px;text-align:center;color:var(--t2);cursor:pointer;flex:none}
+.ic{display:inline-block;width:12px;text-align:center;font-size:11px}
+.tg{width:16px;text-align:center;color:var(--t2);cursor:pointer}.tg.off{opacity:.3}
+#pbody{flex:1;display:flex;min-height:0}
+#ptabs{width:30px;background:var(--h);display:flex;flex-direction:column;gap:1px;padding:4px 2px;overflow:auto;flex:none}
+#ptabs div{height:26px;display:flex;align-items:center;justify-content:center;border-radius:4px;cursor:pointer;color:var(--t2);font-size:14px}
+#ptabs div.on{background:#4a4a4a;color:#fff}
+#pc{flex:1;overflow:auto;padding:4px 6px 12px;min-width:0}
+.bc{color:var(--t2);padding:2px 2px 6px;display:flex;gap:6px}
+.pn{background:#333;border-radius:5px;margin-bottom:3px;overflow:hidden}
+.ph{padding:5px 8px;cursor:pointer;display:flex;gap:5px;font-weight:600;background:#3a3a3a}
+.pb{padding:6px 8px;display:flex;flex-direction:column;gap:2px}.pn.c .pb{display:none}
+.fr{display:flex;align-items:center;gap:6px;min-height:20px}.fr>label{width:78px;text-align:right;color:var(--t2);flex:none}
+.fr .v{flex:1;display:flex;gap:1px;min-width:0}
+input.n,select.n,.fv{flex:1;min-width:0;background:var(--f);border:0;color:var(--t);height:20px;padding:0 6px;border-radius:4px;font:inherit;text-align:center;color-scheme:dark}
+input.n::-webkit-inner-spin-button{display:none}
+.sl{position:relative;flex:1;height:20px;background:var(--f);border-radius:4px;overflow:hidden;display:flex;align-items:center;justify-content:center}.sl i{position:absolute;left:0;top:0;bottom:0;background:var(--bl)}.sl span{position:relative}
+.seg{display:flex;flex:1;gap:1px}.seg div{flex:1;background:var(--f);text-align:center;padding:3px 0;cursor:pointer;font-size:10.5px}.seg div:first-child{border-radius:4px 0 0 4px}.seg div:last-child{border-radius:0 4px 4px 0}.seg div.on{background:var(--bl);color:#fff}
+.ck{display:flex;align-items:center;gap:6px;cursor:pointer;margin-left:84px;min-height:19px}
+.ck input,.pref .ck input{appearance:none;width:13px;height:13px;border-radius:3px;background:var(--f);flex:none;display:grid;place-items:center}
+.ck input:checked{background:var(--bl)}.ck input:checked::after{content:"";width:3px;height:7px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg) translate(-1px,-1px)}
+.two{display:flex;gap:6px}.two .btn{flex:1;background:#5a5a5a}
+.mod{background:#383838;border-radius:5px;margin-bottom:4px;border:1px solid #262626}
+.mh{display:flex;align-items:center;gap:3px;padding:4px}.mh .fv{flex:1;text-align:left;height:20px;line-height:20px}
+.mh .btn{padding:3px 5px;min-width:20px;font-size:10px}
+.mb{padding:4px 8px 8px;display:flex;flex-direction:column;gap:2px}.mod.c .mb{display:none}
+#tl{height:128px;background:var(--p);display:flex;flex-direction:column;border-top:1px solid #000;flex:none}
+.ws-animation #tl{height:230px}
+#tlc{flex:1;width:100%;min-height:0;display:block;touch-action:none}
+.tp{display:flex;gap:2px;align-items:center}.tp .btn{padding:2px 6px;font-size:10px}
+#con{display:none;height:110px;background:#1a1a1a;flex-direction:column;padding:4px 8px;font:11px monospace;overflow:auto;flex:none}.ws-scripting #con{display:flex}
+#con input{background:transparent;border:0;color:#9fd;font:inherit;outline:0;width:100%}
+#sb{height:22px;background:var(--h);display:flex;align-items:center;padding:0 8px;gap:16px;color:var(--t2);border-top:1px solid #000;flex:none;overflow:hidden;white-space:nowrap}
+#pref{position:absolute;inset:6% 6%;max-width:760px;margin:auto;z-index:40;background:var(--p);border:1px solid #000;border-radius:6px;display:none;flex-direction:column;box-shadow:0 10px 40px #000c;max-height:560px}
+#pref.on{display:flex}
+#pref .tt{height:26px;background:#1d1d1d;display:flex;align-items:center;padding:0 8px;gap:8px;border-radius:6px 6px 0 0}
+#pref .bd{flex:1;display:flex;min-height:0}
+#pnav{width:112px;background:var(--h);padding:6px;overflow:auto;flex:none}
+#pnav div{padding:5px 8px;border-radius:4px;cursor:pointer;margin-bottom:1px}#pnav div.on{background:var(--bl);color:#fff}#pnav hr{border:0;height:6px}
+#pcont{flex:1;overflow:auto;padding:8px 12px}
+.pref .fr>label{width:140px}
+.pref .fv{text-align:left}
+input[type=color]{flex:1;height:20px;border:0;background:var(--f);border-radius:4px;padding:0}
+body.narrow #main{flex-direction:column}body.narrow #right{width:100%;height:46%;flex-direction:row;border-left:0;border-top:1px solid #000}body.narrow #out{height:auto;width:40%}body.narrow #props{border-top:0;border-left:1px solid #000}body.narrow #info{font-size:10px}
+#tb{bottom:0;overflow-y:auto}#tb .btn{flex:none}.hd{overflow-x:auto}.hd>*{flex:none}
+body{transform-origin:0 0}
+#right{width:min(300px,45%)}
+#cv{position:absolute;inset:0}#tlc{min-width:0}
+.dd{max-height:calc(100% - 8px);overflow:auto}
+body.short #tl{height:84px}body.short #sb{display:none}body.short #pref{inset:4px}
+body.compact #pref{inset:4px}body.compact #pnav{width:86px;padding:3px}body.compact #pcont{padding:6px}
+body.compact .pref .fr{flex-wrap:wrap;gap:2px}body.compact .pref .fr>label{width:100%;text-align:left}body.compact .pref .fr>.fv,body.compact .pref .fr>.v{flex-basis:100%}
+body.compact .pref .ck{margin-left:0}
+.pref .fr>.v.uis{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}.uis .btn{padding:7px 4px}
+#nav{top:98px;bottom:4px;flex-flow:column wrap-reverse;align-content:flex-start;pointer-events:none}#nav .btn{pointer-events:auto;flex:none}
+.uistep{display:flex;align-items:center;gap:4px}.uistep .btn{flex:none;width:44px;padding:6px 0;font-size:14px}.uistep b{flex:1;text-align:center;font-size:13px}
+#uinote{color:var(--t2);padding:2px 0;line-height:1.4}
+</style></head>
+<body><div id="app" class="ws-layout">
+<div id="top"></div>
+<div id="main">
+ <div id="left">
   <div id="vp">
-   <div id="vhead" class="bar">
-    <button id="edit">Object Mode &#9662;</button>
-    <button data-menu="view">View</button><button data-menu="select">Select</button><button data-menu="add">Add</button><button data-menu="object">Object</button>
-    <span class="sep"></span>
-    <button data-ax="free" class="on">Global</button><button data-ax="x">X</button><button data-ax="y">Y</button><button data-ax="z">Z</button>
-    <span class="sep"></span>
-    <button id="snap">Snap</button><button id="wire">Wireframe</button><button id="selall">Select all</button>
+   <div class="hd" id="vh">
+    <span class="hl">▦</span><span class="btn" id="modeb">Object Mode ▾</span>
+    <span class="hl" data-m="View">View</span><span class="hl" data-m="Select">Select</span><span class="hl" data-m="Add">Add</span><span class="hl" data-m="Object">Object</span>
+    <span class="sp"></span><span class="hl">Global ▾</span><span class="btn" id="snap">⌖</span>
+    <span class="btn" id="shw" title="Wireframe">▦</span><span class="btn on" id="shs" title="Solid">●</span>
    </div>
-   <div id="stage">
-    <div id="tools">
-     <button data-m="select" class="on">&#9633;</button><button data-m="move">&#10021;</button><button data-m="rotate">&#8635;</button><button data-m="scale">&#10530;</button><button id="addq">&#9635;</button>
-    </div>
-    <div id="hud"></div>
-    <canvas id="gizmo" width="100" height="100"></canvas>
+   <div id="vwrap"><div id="tb"></div><canvas id="cv"></canvas><div id="info"></div>
+    <div id="nav"><div class="btn" id="nz" title="Zoom in (shift: out)">⌕</div><div class="btn" id="np" title="Pan mode">✋</div><div class="btn" id="nc" title="Camera view">🎥</div><div class="btn" id="no" title="Perspective / Orthographic">▦</div></div>
    </div>
   </div>
-  <div id="right">
-   <div id="outl"></div>
-   <div id="props">
-    <div id="pnone" class="pad mute">No active object</div>
-    <div id="pc" style="display:none">
-     <div class="row"><span class="lab">Name</span><input id="nm" type="text"></div>
-     <div class="hd">&#9662; Transform</div>
-     <div id="tf"></div>
-     <div class="hd">&#9662; Material</div>
-     <div class="row"><span class="lab">Color</span><input id="mcol" type="color"></div>
-     <div class="row"><span class="lab">Roughness</span><input id="rg" type="range" min="0" max="1" step=".01"></div>
-     <div class="row"><span class="lab">Metallic</span><input id="mt" type="range" min="0" max="1" step=".01"></div>
-    </div>
+  <div id="con"><div id="cout">Python 3.10 console — try: bpy.context.active_object.name</div><input id="cin" placeholder=">>> "></div>
+  <div id="tl">
+   <div class="hd"><span class="hl">◷ ▾</span><span class="btn">Playback ▾</span><span class="btn">Keying ▾</span><span class="hl">View</span><span class="hl">Marker</span>
+    <span class="sp"></span>
+    <span class="tp"><span class="btn" id="t0">⏮</span><span class="btn" id="tp">◀</span><span class="btn" id="tpl">▶</span><span class="btn" id="tn">▶|</span><span class="btn" id="t1">⏭</span></span>
+    <input class="n" id="fr" type="number" value="1" style="flex:none;width:52px"><span style="color:var(--t2)">Start</span><input class="n" id="fs" type="number" value="1" style="flex:none;width:44px"><span style="color:var(--t2)">End</span><input class="n" id="fe" type="number" value="250" style="flex:none;width:48px">
    </div>
+   <canvas id="tlc"></canvas>
   </div>
  </div>
- <div id="timeline">
-  <div id="tl" class="bar">
-   <button class="tlb">Playback &#9662;</button><button class="tlb">Keying &#9662;</button><button class="tlb">View</button><button class="tlb">Marker</button>
-   <span class="sep"></span>
-   <button class="tlb">&#9198;</button><button class="tlb">&#9664;</button><button class="tlb">&#9654;</button><button class="tlb">&#9197;</button>
-   <span class="sep"></span>
-   <button class="tlb">1</button><span class="mute">Start</span><button class="tlb">1</button><span class="mute">End</span><button class="tlb">250</button>
-  </div>
-  <div id="ruler"></div>
+ <div id="right">
+  <div id="out"><div class="fl"><span>⊞▾</span><input placeholder="🔍"><span style="color:var(--t2)">▽</span></div><div id="tree"></div></div>
+  <div id="props"><div id="pbody"><div id="ptabs"></div><div id="pc"></div></div></div>
  </div>
- <div id="status"><span>Tap: Select &nbsp;&nbsp; Drag: Rotate View &nbsp;&nbsp; Two fingers: Pan / Zoom</span><span>BlenderMobile 1.0</span></div>
+ <div id="pref" class="pref"><div class="tt"><span class="logo" style="margin:0"></span><b>Blender Preferences</b><span class="sp"></span><span class="btn" id="pclose">✕</span></div><div class="bd"><div id="pnav"></div><div id="pcont"></div></div></div>
 </div>
-
-<div id="menu"></div>
-<div id="toast"></div>
-
-<div id="modal" class="ov"><div class="card"><div id="mtitle"></div><input id="minput" type="text"><div class="mbtn"><button id="mcancel">Cancel</button><button id="mok" class="on">Save</button></div></div></div>
-
-<div id="splash" class="ov"><div class="card">
- <div class="shead"><img src="icon.png" width="56" height="56" style="border-radius:10px"><div><div class="ttl">BlenderMobile</div><div class="mute">test 1.0</div></div></div>
- <div class="cols">
-  <div class="col"><div class="ch">New File</div>
-   <button class="bigb" id="n-gen">General</button><button class="bigb" id="n-emp">Empty</button><button class="bigb" id="n-back" style="display:none">Back to scene</button></div>
-  <div class="col"><div class="ch">Open Project</div><div id="plist"></div></div>
- </div>
-</div></div>
-
-<div id="rotate" class="ov">Rotate your phone sideways<br>BlenderMobile uses the landscape layout</div>
-
-<script src="three.min.js"></script>
+<div id="sb"><span>🖱 Select</span><span>⟲ Rotate View</span><span>Object Context Menu</span><span class="sp"></span><span id="stat"></span><span id="msg"></span><span>3.3.1</span></div>
+</div>
 <script>
-(function(){
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
-const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const r3=v=>String(Math.round(v*1000)/1000);
-function toast(t){const e=$('#toast');e.textContent=t;e.style.opacity=1;clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.opacity=0,1700)}
-const T=()=>toast('Not in this version yet');
-
-/* ---- state ---- */
-const objs=[];let sel=null,mode='select',axis='free',snap=false,wire=false,curName=null,started=false;
-let editMode=false,groups=[],vsel=new Set(),pts=null,lastPt=null;
-let hist=[],fut=[];
-const NAMES={cube:'Cube',sphere:'Sphere',cylinder:'Cylinder',cone:'Cone',torus:'Torus',plane:'Plane',ico:'Icosphere'};
-const stage=$('#stage');
-
-/* ---- scene ---- */
-const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));
-const cv=renderer.domElement;cv.style.cssText='position:absolute;left:0;top:0';stage.prepend(cv);
-const scene=new THREE.Scene();scene.background=new THREE.Color(0x3d3d3d);
-const camera=new THREE.PerspectiveCamera(40,1,.1,500);camera.up.set(0,0,1);
-const hemi=new THREE.HemisphereLight(0xffffff,0x555555,.9);hemi.position.set(0,0,1);scene.add(hemi);
-const sun=new THREE.DirectionalLight(0xffffff,.8);sun.position.set(5,-7,10);scene.add(sun);
-const grid=new THREE.GridHelper(40,40,0x4d4d4d,0x4d4d4d);grid.rotation.x=Math.PI/2;scene.add(grid);
-const V=(x,y,z)=>new THREE.Vector3(x,y,z);
-function axLine(a,b,c){return new THREE.Line(new THREE.BufferGeometry().setFromPoints([a,b]),new THREE.LineBasicMaterial({color:c}))}
-scene.add(axLine(V(-20,0,0),V(20,0,0),0x9c3a3a));scene.add(axLine(V(0,-20,0),V(0,20,0),0x5f8f2a));
-{const cp=[],C=[[-.9,-.5],[.9,-.5],[.9,.5],[-.9,.5]];
- C.forEach((c,i)=>{const n=C[(i+1)%4];cp.push(0,0,0,c[0],c[1],1.5,c[0],c[1],1.5,n[0],n[1],1.5)});
- const cam=new THREE.LineSegments(new THREE.BufferGeometry().setAttribute('position',new THREE.Float32BufferAttribute(cp,3)),new THREE.LineBasicMaterial({color:0x000000}));
- cam.position.set(7.36,-6.93,4.96);cam.up.set(0,0,1);cam.lookAt(0,0,0);scene.add(cam);
- const dot=(p,c,s)=>{const g=new THREE.BufferGeometry().setFromPoints([p]);const o=new THREE.Points(g,new THREE.PointsMaterial({color:c,size:s,sizeAttenuation:false,depthTest:false}));o.renderOrder=5;scene.add(o)};
- dot(V(4.08,1,5.9),0x000000,7);dot(V(0,0,0),0xff4040,9)}
-const outline=new THREE.BoxHelper(new THREE.Object3D(),0xe87d0d);outline.visible=false;scene.add(outline);
-
-const orb={yaw:2.3,pitch:.47,dist:12,target:V(0,0,0)};
-function resetView(){orb.yaw=2.3;orb.pitch=.47;orb.dist=12;orb.target.set(0,0,0)}
-function placeCam(){const p=Math.max(-1.5,Math.min(1.5,orb.pitch));orb.pitch=p;
- camera.position.set(orb.target.x+orb.dist*Math.cos(p)*Math.sin(orb.yaw),orb.target.y+orb.dist*Math.cos(p)*Math.cos(orb.yaw),orb.target.z+orb.dist*Math.sin(p));
- camera.lookAt(orb.target);camera.updateMatrixWorld()}
-function resize(){const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix()}
-new ResizeObserver(resize).observe(stage);addEventListener('resize',resize);resize();
-
-const gz=$('#gizmo'),gx=gz.getContext('2d');
-function drawGizmo(){const s=100,c=50,R=30;gx.clearRect(0,0,s,s);
- const ax=[[1,0,0,'#e0393e','X'],[0,1,0,'#7ab51f','Y'],[0,0,1,'#2f84e0','Z']];
- ax.map(a=>({v:V(a[0],a[1],a[2]).transformDirection(camera.matrixWorldInverse),a})).sort((p,q)=>p.v.z-q.v.z).forEach(({v,a})=>{
-  const x=c+v.x*R,y=c-v.y*R;gx.strokeStyle=a[3];gx.lineWidth=2;gx.beginPath();gx.moveTo(c,c);gx.lineTo(x,y);gx.stroke();
-  gx.fillStyle=a[3];gx.beginPath();gx.arc(x,y,9,0,7);gx.fill();gx.fillStyle='#000';gx.font='bold 11px sans-serif';gx.textAlign='center';gx.textBaseline='middle';gx.fillText(a[4],x,y+.5)})}
-
-/* ---- objects ---- */
-function uniq(base){let n=0;objs.forEach(o=>{if(o.name===base||o.name.startsWith(base+'.'))n++});return n?base+'.'+String(n).padStart(3,'0'):base}
-function makeMesh(type,color,name){
- const g={cube:()=>new THREE.BoxGeometry(2,2,2),sphere:()=>new THREE.SphereGeometry(1,32,16),cylinder:()=>new THREE.CylinderGeometry(1,1,2,32).rotateX(Math.PI/2),
-  cone:()=>new THREE.ConeGeometry(1,2,32).rotateX(Math.PI/2),torus:()=>new THREE.TorusGeometry(1,.25,16,48),plane:()=>new THREE.PlaneGeometry(2,2),ico:()=>new THREE.IcosahedronGeometry(1,2)}[type]();
- const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color,roughness:.5,metalness:0,side:THREE.DoubleSide,wireframe:wire}));
- m.userData.type=type;m.name=name||uniq(NAMES[type]);return m}
-function addObj(m){scene.add(m);objs.push(m);select(m)}
-function addPrim(t){addObj(makeMesh(t,'#cccccc'));commit()}
-function select(m){if(editMode&&m!==sel)exitEdit();sel=m;outline.visible=!!m&&!editMode;if(m)outline.setFromObject(m);renderOutliner();hud()}
-function hud(){$('#hud').innerHTML='User Perspective<br>(1) Collection | '+(sel?esc(sel.name):'')+(editMode?'<br>Edit mode: '+vsel.size+' point(s) selected':'');refreshProps()}
-
-function renderOutliner(){const o=$('#outl');
- let h='<div class="orow" style="padding-left:6px">&#9662; Scene Collection</div><div class="orow" style="padding-left:20px">&#9662; Collection</div><div class="orow dim" data-dec="Camera" style="padding-left:36px">&#9656; Camera</div>';
- objs.forEach((m,i)=>{h+='<div class="orow'+(m===sel?' sel':'')+'" data-i="'+i+'" style="padding-left:36px">&#9656; '+esc(m.name)+'</div>'});
- h+='<div class="orow dim" data-dec="Light" style="padding-left:36px">&#9656; Light</div>';o.innerHTML=h;
- o.querySelectorAll('[data-i]').forEach(e=>e.onclick=()=>select(objs[+e.dataset.i]));
- o.querySelectorAll('[data-dec]').forEach(e=>e.onclick=()=>toast(e.dataset.dec+' is view-only in this version'))}
-
-/* ---- properties ---- */
-{let h='';[['Location','p'],['Rotation','r'],['Scale','s']].forEach(([g,k])=>{for(let i=0;i<3;i++)h+='<div class="row"><span class="lab">'+(i?['','Y','Z'][i]:g+' X')+'</span><input type="text" class="f" data-k="'+k+'" data-i="'+i+'"></div>';h+='<div style="height:4px"></div>'});$('#tf').innerHTML=h}
-const F=$$('.f');
-function fmt(k,i){const a=k==='p'?sel.position:k==='r'?sel.rotation:sel.scale,v=[a.x,a.y,a.z][i];return k==='p'?r3(v)+' m':k==='r'?r3(v*180/Math.PI)+'\u00b0':v.toFixed(3)}
-function refreshProps(){$('#pnone').style.display=sel?'none':'block';$('#pc').style.display=sel?'block':'none';if(!sel)return;
- F.forEach(f=>{if(document.activeElement!==f)f.value=fmt(f.dataset.k,+f.dataset.i)});
- if(document.activeElement!==$('#nm'))$('#nm').value=sel.name;
- const m=sel.material;if(document.activeElement!==$('#rg'))$('#rg').value=m.roughness;if(document.activeElement!==$('#mt'))$('#mt').value=m.metalness;$('#mcol').value='#'+m.color.getHexString()}
-F.forEach(f=>{f.onfocus=()=>{f.value=f.value.replace(/[^0-9eE+\-.]/g,'');f.select()};
- f.onchange=()=>{if(!sel)return;const v=parseFloat(f.value),i=+f.dataset.i,k=f.dataset.k;if(isNaN(v)){refreshProps();return}
-  if(k==='p')sel.position.setComponent(i,v);else if(k==='r')sel.rotation['xyz'[i]]=v*Math.PI/180;else sel.scale.setComponent(i,Math.max(.001,v));
-  outline.setFromObject(sel);commit()};
- f.onblur=()=>refreshProps()});
-$('#nm').onchange=()=>{const n=$('#nm').value.trim();if(sel&&n){sel.name=n;renderOutliner();hud();commit()}};
-$('#rg').oninput=()=>{if(sel)sel.material.roughness=+$('#rg').value};$('#mt').oninput=()=>{if(sel)sel.material.metalness=+$('#mt').value};
-$('#mcol').oninput=()=>{if(sel)sel.material.color.set($('#mcol').value)};
-['#rg','#mt','#mcol'].forEach(s=>$(s).onchange=()=>commit());
-
-/* ---- undo / redo ---- */
-function snapshot(){return JSON.stringify(objs.map(o=>({t:o.userData.type,n:o.name,c:o.material.color.getHexString(),p:o.position.toArray(),r:[o.rotation.x,o.rotation.y,o.rotation.z],s:o.scale.toArray(),m:[o.material.roughness,o.material.metalness],g:o.userData.edited?Array.from(o.geometry.attributes.position.array):null})))}
-function restore(js){exitEdit();objs.forEach(o=>{scene.remove(o);o.geometry.dispose();o.material.dispose()});objs.length=0;
- JSON.parse(js).forEach(d=>{const m=makeMesh(d.t,'#'+d.c,d.n);if(d.m){m.material.roughness=d.m[0];m.material.metalness=d.m[1]}
-  if(d.g){m.geometry.attributes.position.array.set(d.g);m.geometry.attributes.position.needsUpdate=true;m.geometry.computeVertexNormals();m.userData.edited=true}
-  m.position.fromArray(d.p);m.rotation.set(...d.r);m.scale.fromArray(d.s);scene.add(m);objs.push(m)});select(null)}
-function commit(){hist.push(snapshot());if(hist.length>60)hist.shift();fut=[]}
-function undo(){if(hist.length>1){fut.push(hist.pop());restore(hist[hist.length-1])}else toast('Nothing to undo')}
-function redo(){if(fut.length){const s=fut.pop();hist.push(s);restore(s)}else toast('Nothing to redo')}
-function del(){if(!sel)return toast('Select an object');scene.remove(sel);objs.splice(objs.indexOf(sel),1);select(null);commit()}
-function dup(){if(!sel)return toast('Select an object');const m=makeMesh(sel.userData.type,'#'+sel.material.color.getHexString());
- m.position.copy(sel.position);m.rotation.copy(sel.rotation);m.scale.copy(sel.scale);m.material.roughness=sel.material.roughness;m.material.metalness=sel.material.metalness;
- if(sel.userData.edited){m.geometry.attributes.position.array.set(sel.geometry.attributes.position.array);m.geometry.attributes.position.needsUpdate=true;m.userData.edited=true}
- addObj(m);commit()}
-function focus(){if(sel)orb.target.copy(sel.position);else orb.target.set(0,0,0)}
-function toggleWire(){wire=!wire;$('#wire').classList.toggle('on',wire);objs.forEach(o=>o.material.wireframe=wire)}
-function exportObj(){
- let out='# BlenderMobile OBJ\n',off=1;
- objs.forEach(o=>{o.updateMatrixWorld(true);const g=o.geometry,pos=g.attributes.position,idx=g.index;out+='o '+o.name.replace(/\s/g,'_')+'\n';
-  const v=V(0,0,0);for(let k=0;k<pos.count;k++){v.fromBufferAttribute(pos,k).applyMatrix4(o.matrixWorld);out+='v '+v.x.toFixed(5)+' '+v.z.toFixed(5)+' '+(-v.y).toFixed(5)+'\n'}
-  const n=idx?idx.count:pos.count;for(let k=0;k<n;k+=3){const a=(idx?idx.getX(k):k)+off,b=(idx?idx.getX(k+1):k+1)+off,c=(idx?idx.getX(k+2):k+2)+off;out+='f '+a+' '+b+' '+c+'\n'}off+=pos.count});
- if(!objs.length)return toast('Scene is empty');
- try{const url=URL.createObjectURL(new Blob([out],{type:'text/plain'}));const a=document.createElement('a');a.href=url;a.download='blendermobile.obj';document.body.appendChild(a);a.click();a.remove()}catch(e){}
- try{navigator.clipboard.writeText(out);toast('OBJ exported and copied to clipboard')}catch(e){toast('OBJ exported')}}
-
-/* ---- projects: save / new / open ---- */
-const PK='bm_projects',GEN=JSON.stringify([{t:'cube',n:'Cube',c:'cccccc',p:[0,0,0],r:[0,0,0],s:[1,1,1],m:[.5,0],g:null}]);
-function getProjects(){try{return JSON.parse(localStorage.getItem(PK)||'{}')}catch(e){return{}}}
-function putProjects(p){try{localStorage.setItem(PK,JSON.stringify(p));return true}catch(e){toast('Could not save on this device');return false}}
-function title(){$('#pname').textContent=curName||'Untitled'}
-function saveAs(name){const p=getProjects();p[name]={t:Date.now(),d:snapshot(),o:[orb.yaw,orb.pitch,orb.dist,orb.target.x,orb.target.y,orb.target.z]};if(putProjects(p)){curName=name;title();toast('Saved "'+name+'"')}}
-function askName(){$('#mtitle').textContent='Save project as';$('#minput').value=curName||'Untitled';$('#modal').style.display='flex';setTimeout(()=>$('#minput').focus(),60)}
-function doSave(){curName?saveAs(curName):askName()}
-$('#mcancel').onclick=()=>$('#modal').style.display='none';
-$('#mok').onclick=()=>{const n=$('#minput').value.trim();if(!n)return;$('#modal').style.display='none';saveAs(n)};
-function hideSplash(){started=true;$('#splash').style.display='none'}
-function showSplash(){renderProjects();$('#n-back').style.display=started?'block':'none';$('#splash').style.display='flex'}
-function newProject(kind){restore(kind==='general'?GEN:'[]');resetView();hist=[snapshot()];fut=[];curName=null;title();if(objs[0])select(objs[0]);hideSplash()}
-function openProject(n){const p=getProjects()[n];if(!p)return;restore(p.d);if(p.o){orb.yaw=p.o[0];orb.pitch=p.o[1];orb.dist=p.o[2];orb.target.set(p.o[3],p.o[4],p.o[5])}hist=[snapshot()];fut=[];curName=n;title();hideSplash();toast('Opened "'+n+'"')}
-function renderProjects(){const p=getProjects(),names=Object.keys(p).sort((a,b)=>p[b].t-p[a].t),l=$('#plist');
- if(!names.length){l.innerHTML='<div class="mute pad">No saved projects yet. Use File, then Save.</div>';return}
- l.innerHTML='';names.forEach(n=>{const r=document.createElement('div');r.className='prow';
-  const b=document.createElement('button');b.className='pname';b.innerHTML='<b>'+esc(n)+'</b><br><span class="mute">'+new Date(p[n].t).toLocaleString()+'</span>';b.onclick=()=>openProject(n);
-  const d=document.createElement('button');d.textContent='\u2715';let armed=false;
-  d.onclick=()=>{if(!armed){armed=true;d.textContent='Delete?';setTimeout(()=>{armed=false;d.textContent='\u2715'},2500)}else{const q=getProjects();delete q[n];putProjects(q);renderProjects()}};
-  r.append(b,d);l.appendChild(r)})}
-$('#n-gen').onclick=()=>newProject('general');$('#n-emp').onclick=()=>newProject('empty');$('#n-back').onclick=hideSplash;
-
-/* ---- menus & toolbars ---- */
-const MENUS={
- file:()=>[['New\u2026',showSplash],['Open\u2026',showSplash],['Save',doSave],['Save As\u2026',askName],['Export OBJ',exportObj]],
- edit:()=>[['Undo',undo],['Redo',redo],['Duplicate',dup],['Delete',del]],
- render:()=>[['Render Image',T],['Render Animation',T]],
- window:()=>[['Toggle Fullscreen',T],['Toggle System Console',T]],
- help:()=>[['About BlenderMobile',()=>toast('BlenderMobile test 1.0, a touch 3D modeler')],['Controls',()=>toast('Tap: select. Drag: orbit. Two fingers: pan and zoom.')]],
- view:()=>[['Frame Selected',focus],['Reset View',resetView],['Wireframe',toggleWire]],
- select:()=>[['All',selAll],['None',selNone]],
- add:()=>Object.keys(NAMES).map(t=>[NAMES[t],()=>addPrim(t)]),
- object:()=>[['Duplicate',dup],['Delete',del],['Frame Selected',focus]]};
-const menuEl=$('#menu');let menuFor=null;
-function closeMenu(){menuEl.style.display='none';menuFor=null}
-function showMenu(btn,items){if(menuFor===btn){closeMenu();return}menuFor=btn;menuEl.innerHTML='';
- items.forEach(([l,fn])=>{const b=document.createElement('button');b.textContent=l;b.onclick=()=>{closeMenu();fn()};menuEl.appendChild(b)});
- menuEl.style.display='block';const r=btn.getBoundingClientRect();menuEl.style.left=Math.max(4,Math.min(r.left,innerWidth-menuEl.offsetWidth-4))+'px';menuEl.style.top=r.bottom+2+'px'}
-$$('[data-menu]').forEach(b=>b.onclick=()=>showMenu(b,MENUS[b.dataset.menu]()));
-document.addEventListener('pointerdown',e=>{if(menuFor&&!menuEl.contains(e.target)&&!e.target.closest('[data-menu]'))closeMenu()},true);
-$('#addq').onclick=e=>showMenu(e.currentTarget,MENUS.add());
-$$('[data-ws]').forEach(b=>b.onclick=()=>{const w=b.dataset.ws;if(w==='Layout'||w==='Modeling'){$$('[data-ws]').forEach(x=>x.classList.toggle('on',x===b));w==='Modeling'?enterEdit():exitEdit()}else toast(w+' workspace is not in this version yet')});
-$$('.tlb').forEach(b=>b.onclick=()=>toast('Animation is not in this version yet'));
-$$('[data-m]').forEach(b=>b.onclick=()=>{mode=b.dataset.m;$$('[data-m]').forEach(x=>x.classList.toggle('on',x===b))});
-$$('[data-ax]').forEach(b=>b.onclick=()=>{axis=b.dataset.ax;$$('[data-ax]').forEach(x=>x.classList.toggle('on',x===b))});
-$('#snap').onclick=e=>{snap=!snap;e.currentTarget.classList.toggle('on',snap)};
-$('#wire').onclick=toggleWire;
-$('#undo').onclick=undo;$('#redo').onclick=redo;$('#savebtn').onclick=doSave;
-$('#selall').onclick=selAll;
-function selAll(){if(!editMode)return toast('Select all works in Edit Mode');if(vsel.size===groups.length)vsel.clear();else groups.forEach((g,j)=>vsel.add(j));paintPts();hud()}
-function selNone(){if(editMode){vsel.clear();paintPts();hud()}else select(null)}
-
-/* ---- edit mode ---- */
-function buildPts(){
- if(pts){sel.remove(pts);pts.geometry.dispose()}
- const pos=sel.geometry.attributes.position,map=new Map();groups=[];
- for(let i=0;i<pos.count;i++){const k=pos.getX(i).toFixed(3)+','+pos.getY(i).toFixed(3)+','+pos.getZ(i).toFixed(3);let g=map.get(k);if(!g){g={ids:[]};map.set(k,g);groups.push(g)}g.ids.push(i)}
- const pa=new Float32Array(groups.length*3),ca=new Float32Array(groups.length*3);
- groups.forEach((g,j)=>{pa[j*3]=pos.getX(g.ids[0]);pa[j*3+1]=pos.getY(g.ids[0]);pa[j*3+2]=pos.getZ(g.ids[0])});
- const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(pa,3));geo.setAttribute('color',new THREE.BufferAttribute(ca,3));
- pts=new THREE.Points(geo,new THREE.PointsMaterial({size:16,sizeAttenuation:false,vertexColors:true,depthTest:false}));pts.renderOrder=10;pts.frustumCulled=false;sel.add(pts);paintPts()}
-function paintPts(){const ca=pts.geometry.attributes.color;groups.forEach((g,j)=>{const s=vsel.has(j);ca.setXYZ(j,1,s?.49:1,s?.05:1)});ca.needsUpdate=true}
-function enterEdit(){if(!sel){toast('Select an object first');return}editMode=true;vsel.clear();outline.visible=false;buildPts();$('#edit').classList.add('on');$('#edit').innerHTML='Edit Mode &#9662;';hud()}
-function exitEdit(){if(!editMode)return;editMode=false;if(pts){if(pts.parent)pts.parent.remove(pts);pts.geometry.dispose()}pts=null;vsel.clear();$('#edit').classList.remove('on');$('#edit').innerHTML='Object Mode &#9662;';if(sel)outline.visible=true;hud()}
-$('#edit').onclick=()=>editMode?exitEdit():enterEdit();
-function vWorld(j){const p=pts.geometry.attributes.position;return V(p.getX(j),p.getY(j),p.getZ(j)).applyMatrix4(sel.matrixWorld)}
-function nearV(x,y,r,onlySel){const rc=cv.getBoundingClientRect();let best=-1,bd=r;sel.updateMatrixWorld(true);
- groups.forEach((g,j)=>{if(onlySel&&!vsel.has(j))return;const v=vWorld(j).project(camera);const sx=(v.x+1)/2*rc.width+rc.left,sy=(1-v.y)/2*rc.height+rc.top,d=Math.hypot(sx-x,sy-y);if(v.z<1&&d<bd){bd=d;best=j}});return best}
-function moveVerts(dw){sel.updateMatrixWorld(true);const pos=sel.geometry.attributes.position,pp=pts.geometry.attributes.position;
- vsel.forEach(j=>{const l=sel.worldToLocal(vWorld(j).add(dw));pp.setXYZ(j,l.x,l.y,l.z);groups[j].ids.forEach(i=>pos.setXYZ(i,l.x,l.y,l.z))});
- pos.needsUpdate=true;pp.needsUpdate=true;sel.geometry.computeVertexNormals();sel.userData.edited=true}
-
-/* ---- touch input ---- */
-const ray=new THREE.Raycaster(),ptrs=new Map(),dragPlane=new THREE.Plane(),dragOff=V(0,0,0);
-let gesture=null,moved=false,startT=0,startXY=[0,0],dirty=false;
-function ndc(x,y){const r=cv.getBoundingClientRect();return new THREE.Vector2((x-r.left)/r.width*2-1,-((y-r.top)/r.height)*2+1)}
-function pick(x,y){ray.setFromCamera(ndc(x,y),camera);const h=ray.intersectObjects(objs,false);return h.length?h[0]:null}
-cv.addEventListener('pointerdown',e=>{
- cv.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});moved=false;
- if(ptrs.size===1){startT=Date.now();startXY=[e.clientX,e.clientY];
-  if(editMode){const j=nearV(e.clientX,e.clientY,40,true);
-   if(j>=0){gesture='vert';const c=V(0,0,0);vsel.forEach(k=>c.add(vWorld(k)));c.divideScalar(vsel.size);const n=V(0,0,0);camera.getWorldDirection(n);
-    dragPlane.setFromNormalAndCoplanarPoint(n,c);ray.setFromCamera(ndc(e.clientX,e.clientY),camera);lastPt=V(0,0,0);if(!ray.ray.intersectPlane(dragPlane,lastPt))lastPt=null}
-   else gesture='orbit';return}
-  const h=pick(e.clientX,e.clientY);
-  if(sel&&h&&h.object===sel&&mode!=='select'){gesture='obj';
-   const n=V(0,0,0);camera.getWorldDirection(n);
-   if(axis==='z'){n.z=0;if(n.lengthSq()<1e-4)n.set(0,1,0);n.normalize()}
-   dragPlane.setFromNormalAndCoplanarPoint(n,sel.position);
-   const p=V(0,0,0);ray.setFromCamera(ndc(e.clientX,e.clientY),camera);ray.ray.intersectPlane(dragPlane,p);dragOff.copy(sel.position).sub(p)}
-  else gesture='orbit'}
- else gesture='cam2'});
-cv.addEventListener('pointermove',e=>{
- const p=ptrs.get(e.pointerId);if(!p)return;
- const dx=e.clientX-p.x,dy=e.clientY-p.y;
- if(Math.abs(e.clientX-startXY[0])+Math.abs(e.clientY-startXY[1])>8)moved=true;
- if(gesture==='cam2'&&ptrs.size===2){
-  const o=[...ptrs.entries()].find(([id])=>id!==e.pointerId)[1];
-  const before=Math.hypot(p.x-o.x,p.y-o.y),after=Math.hypot(e.clientX-o.x,e.clientY-o.y);
-  orb.dist=Math.max(1.5,Math.min(120,orb.dist*before/Math.max(after,1)));
-  const right=V(0,0,0).setFromMatrixColumn(camera.matrix,0),up=V(0,0,0).setFromMatrixColumn(camera.matrix,1),k=orb.dist*.0012;
-  orb.target.addScaledVector(right,-dx*k/2).addScaledVector(up,dy*k/2)}
- else if(gesture==='orbit'&&ptrs.size===1){orb.yaw-=dx*.008;orb.pitch+=dy*.008}
- else if(gesture==='vert'&&ptrs.size===1&&sel&&lastPt){ray.setFromCamera(ndc(e.clientX,e.clientY),camera);const pt=V(0,0,0);
-  if(ray.ray.intersectPlane(dragPlane,pt)){const d=pt.clone().sub(lastPt);if(axis!=='free'){const f={x:0,y:0,z:0};f[axis]=d[axis];d.set(f.x,f.y,f.z)}moveVerts(d);lastPt.copy(pt);dirty=true}}
- else if(gesture==='obj'&&ptrs.size===1&&sel){
-  if(mode==='move'){const pt=V(0,0,0);ray.setFromCamera(ndc(e.clientX,e.clientY),camera);
-   if(ray.ray.intersectPlane(dragPlane,pt)){pt.add(dragOff);if(axis==='free')sel.position.copy(pt);else sel.position[axis]=pt[axis];
-    if(snap)sel.position.set(Math.round(sel.position.x*2)/2,Math.round(sel.position.y*2)/2,Math.round(sel.position.z*2)/2)}}
-  else if(mode==='rotate'){const a=dx*.012,b=dy*.012;
-   if(axis==='free'){sel.rotation.z+=a;sel.rotation.x+=b}else sel.rotation[axis]+=a;
-   if(snap){const q=Math.PI/12;sel.rotation.set(Math.round(sel.rotation.x/q)*q,Math.round(sel.rotation.y/q)*q,Math.round(sel.rotation.z/q)*q)}}
-  else if(mode==='scale'){const f=Math.max(.05,1-dy*.01);if(axis==='free')sel.scale.multiplyScalar(f);else sel.scale[axis]=Math.max(.05,sel.scale[axis]*f)}
-  dirty=true;outline.setFromObject(sel);hud()}
- p.x=e.clientX;p.y=e.clientY});
-function up(e){
- if(!ptrs.has(e.pointerId))return;
- const wasTap=!moved&&Date.now()-startT<300&&ptrs.size===1;ptrs.delete(e.pointerId);
- if(wasTap){if(editMode){const j=nearV(e.clientX,e.clientY,36,false);if(j>=0){vsel.has(j)?vsel.delete(j):vsel.add(j)}else vsel.clear();paintPts();hud()}
-  else{const h=pick(e.clientX,e.clientY);select(h?h.object:null)}}
- if(dirty&&ptrs.size===0){commit();dirty=false;hud()}
- if(ptrs.size===0)gesture=null;else if(ptrs.size===1)gesture='orbit'}
-cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
-cv.addEventListener('wheel',e=>{orb.dist=Math.max(1.5,Math.min(120,orb.dist*(1+e.deltaY*.001)))},{passive:true});
-
-/* ---- start ---- */
-restore(GEN);select(objs[0]);hist=[snapshot()];renderProjects();title();
-(function loop(){requestAnimationFrame(loop);placeCam();if(sel&&!editMode&&ptrs.size===0)outline.setFromObject(sel);renderer.render(scene,camera);drawGizmo()})();
+const S={sel:'Cube',vis:{Camera:1,Cube:1,Light:1},rend:{Camera:1,Cube:1,Light:1},loc:[0,0,0],rot:[0,0,0],sc:[1,1,1],yaw:.78,pitch:.5,dist:11,tg:[0,0,0],ortho:0,tool:'select',pan:0,wire:0,frame:1,start:1,end:250,keys:{},play:0,tab:'object',ex:{Collection:1,Cube:0,Camera:0,Light:0},ws:'Layout',
+mods:[{n:'Bevel',k:'bevel',o:1,on:1},{n:'Wireframe',k:'wire',o:1,on:1},{n:'Subdivision',k:'sub',o:0,on:1}],pc:{},vbg:'#3d3d3d'};
+const say=t=>$('#msg').textContent=t;
+/* ---------- UI scale ---------- */
+const UI_MIN=70,UI_MAX=200,UI_PRESETS=[75,100,125,150,175,200];
+const clampPct=v=>Math.max(UI_MIN,Math.min(UI_MAX,Math.round(v)||100));
+let uiPct=100;try{uiPct=clampPct(+localStorage.getItem('bmuiscale')||100)}catch(e){}
+let UIS=1,uiW=0;
+const PX=()=>devicePixelRatio*UIS;
+/* largest size that still leaves a usable layout on this screen (never below 100%) */
+let uiLimit=200;
+function applyUI(){
+if(innerWidth!==uiW){uiW=innerWidth;uiLimit=Math.max(100,Math.floor(Math.min(innerWidth,innerHeight)/260*20)*5)}
+UIS=Math.min(uiPct,uiLimit)/100;
+const b=document.body,st=getComputedStyle(document.documentElement);
+const w=innerWidth/UIS,h=(innerHeight-parseFloat(st.paddingTop)-parseFloat(st.paddingBottom))/UIS;
+b.style.transform=UIS==1?'':`scale(${UIS})`;b.style.width=UIS==1?'':100/UIS+'%';b.style.height=UIS==1?'':100/UIS+'%';
+b.classList.toggle('narrow',w<=760&&(UIS==1||h>w));
+b.classList.toggle('compact',w<520);
+b.classList.toggle('short',h<420)}
+function setUIScale(v){uiPct=clampPct(v);try{localStorage.setItem('bmuiscale',uiPct)}catch(e){}closeDD();applyUI();resize();uiPanel()}
+applyUI();
+/* ---------- top bar ---------- */
+const MENUS={File:['New','Open…','Save','Save As…','Quit'],Edit:['Undo','Redo','Preferences…'],Render:['Render Image  F12','Render Animation'],Window:['Toggle Fullscreen','New Window'],Help:['Manual','Splash Screen'],
+View:['Frame Selected','Camera View','Toggle Wireframe','Reset View'],Select:['All','None','Invert'],Add:['Cube','Camera','Light'],Object:['Insert Keyframe','Hide','Show Hidden','Delete Keys']};
+const WS=['Layout','Modeling','Sculpting','UV Editing','Texture Paint','Shading','Animation','Rendering','Compositing','Geometry Nodes','Scripting'];
+$('#top').innerHTML='<span class="logo"></span>'+Object.keys(MENUS).slice(0,5).map(m=>`<span class="mn" data-m="${m}">${m}</span>`).join('')+'<span style="width:10px"></span>'+WS.map(w=>`<span class="ws${w=='Layout'?' on':''}">${w}</span>`).join('')+'<span class="sp"></span><span class="mn">Scene</span><span class="mn">ViewLayer</span>';
+let dd;function closeDD(){dd&&dd.remove();dd=null}
+document.addEventListener('pointerdown',e=>{const m=e.target.closest('[data-m]');if(dd&&!e.target.closest('.dd'))closeDD();if(m&&!e.target.closest('.dd')){e.stopPropagation();setTimeout(()=>{const r=m.getBoundingClientRect();dd=document.createElement('div');dd.className='dd';dd.style.left=r.left/UIS+'px';dd.style.top=r.bottom/UIS+'px';dd.innerHTML=MENUS[m.dataset.m].map(i=>`<div>${i}</div>`).join('');document.body.appendChild(dd);dd.style.left=Math.max(0,Math.min(r.left/UIS,document.body.clientWidth-dd.offsetWidth-4))+'px';dd.style.top=Math.max(0,Math.min(r.bottom/UIS,document.body.clientHeight-dd.offsetHeight-4))+'px';dd.onclick=ev=>{const t=ev.target.textContent;closeDD();act(t)}},0)}},true);
+function act(t){t=t.trim();if(t.startsWith('Preferences'))return openPref();
+const M={'New':()=>{S.keys={};S.loc=[0,0,0];S.rot=[0,0,0];S.sc=[1,1,1];S.frame=1;S.vis={Camera:1,Cube:1,Light:1};refresh()},'Insert Keyframe':key,'Delete Keys':()=>{S.keys={};tl();say('Keyframes deleted')},'Hide':()=>{S.vis[S.sel]=0;refresh()},'Show Hidden':()=>{S.vis={Camera:1,Cube:1,Light:1};refresh()},'Reset View':()=>{S.yaw=.78;S.pitch=.5;S.dist=11;S.tg=[0,0,0]},'Camera View':camView,'Toggle Wireframe':()=>{S.wire^=1;shd()},'Frame Selected':()=>{S.tg=[0,0,0];S.dist=11},'All':()=>{S.sel='Cube';refresh()},'None':()=>{S.sel='';refresh()},'Cube':()=>say('Cube already in scene'),'Camera':()=>say('Camera already in scene'),'Light':()=>say('Light already in scene'),'Toggle Fullscreen':()=>document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen()};
+(M[t]||(()=>say(t+' — not available in this replica')))()}
+$$('.ws').forEach(w=>w.onclick=()=>{$$('.ws').forEach(x=>x.classList.remove('on'));w.classList.add('on');S.ws=w.textContent;$('#app').className='ws-'+S.ws.toLowerCase().split(' ')[0];$('#modeb').textContent=(S.ws=='Sculpting'?'Sculpt Mode':S.ws=='Texture Paint'?'Texture Paint':S.ws=='Modeling'?'Edit Mode':'Object Mode')+' ▾';resize();say(S.ws+' workspace')});
+/* ---------- toolbar / header ---------- */
+const TOOLS=[['select','⬚','Select Box'],['cursor','⊕','Cursor'],['move','✥','Move'],['rotate','⟳','Rotate'],['scale','⤢','Scale'],['xform','⊞','Transform'],['ann','✎','Annotate'],['meas','⟂','Measure'],['add','▣','Add Cube']];
+$('#tb').innerHTML=TOOLS.map(t=>`<div class="btn${t[0]=='select'?' on':''}" data-t="${t[0]}" title="${t[2]}">${t[1]}</div>`).join('');
+$('#tb').onclick=e=>{const t=e.target.closest('[data-t]');if(!t)return;S.tool=t.dataset.t;$$('#tb .btn').forEach(b=>b.classList.toggle('on',b==t));say(t.title)};
+function shd(){$('#shw').classList.toggle('on',!!S.wire);$('#shs').classList.toggle('on',!S.wire)}
+$('#shw').onclick=()=>{S.wire=1;shd()};$('#shs').onclick=()=>{S.wire=0;shd()};$('#snap').onclick=e=>e.target.classList.toggle('on');
+$('#modeb').onclick=()=>say('Mode switching is cosmetic in this replica');
+/* ---------- math / projection ---------- */
+const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],crs=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],nrm=a=>{const l=Math.hypot(...a)||1;return a.map(x=>x/l)};
+const cv=$('#cv'),cx=cv.getContext('2d');let W=1,H=1,B;
+function basis(){const{yaw:y,pitch:p,dist:d,tg}=S,cp=Math.cos(p);const eye=[tg[0]+d*cp*Math.cos(y),tg[1]+d*cp*Math.sin(y),tg[2]+d*Math.sin(p)];const f=nrm(sub(tg,eye)),r=nrm(crs(f,[0,0,1])),u=crs(r,f);B={eye,f,r,u,fl:H*1.25}}
+function P(v){const q=sub(v,B.eye),z=dot(q,B.f);if(S.ortho){const s=H/(S.dist*.62);return[W/2+dot(q,B.r)*s,H/2-dot(q,B.u)*s,z+1e3]}if(z<.1)return null;const s=B.fl/z;return[W/2+dot(q,B.r)*s,H/2-dot(q,B.u)*s,z]}
+function line(a,b,col,w=1,n=1){for(let i=0;i<n;i++){const A=[a[0]+(b[0]-a[0])*i/n,a[1]+(b[1]-a[1])*i/n,a[2]+(b[2]-a[2])*i/n],C=[a[0]+(b[0]-a[0])*(i+1)/n,a[1]+(b[1]-a[1])*(i+1)/n,a[2]+(b[2]-a[2])*(i+1)/n];const p=P(A),q=P(C);if(!p||!q)continue;cx.beginPath();cx.moveTo(p[0],p[1]);cx.lineTo(q[0],q[1]);cx.strokeStyle=col;cx.lineWidth=w;cx.stroke()}}
+function cubeV(){const[sx,sy,sz]=S.sc,[rx,ry,rz]=S.rot.map(d=>d*Math.PI/180);return[...Array(8)].map((_,i)=>{let v=[(i&1?1:-1)*sx,(i&2?1:-1)*sy,(i&4?1:-1)*sz],c=Math.cos,s=Math.sin;v=[v[0],v[1]*c(rx)-v[2]*s(rx),v[1]*s(rx)+v[2]*c(rx)];v=[v[0]*c(ry)+v[2]*s(ry),v[1],-v[0]*s(ry)+v[2]*c(ry)];v=[v[0]*c(rz)-v[1]*s(rz),v[0]*s(rz)+v[1]*c(rz),v[2]];return[v[0]+S.loc[0],v[1]+S.loc[1],v[2]+S.loc[2]]})}
+const FC=[[0,2,3,1],[4,5,7,6],[0,1,5,4],[2,6,7,3],[0,4,6,2],[1,3,7,5]];
+const CAMP=[7.36,-6.93,4.96],LGT=[4.08,1.0,5.9];
+let faceHit=[],gz=[];
+function draw(){basis();cx.setTransform(PX(),0,0,PX(),0,0);cx.fillStyle=S.vbg;cx.fillRect(0,0,W,H);
+for(let i=-10;i<=10;i++){if(!i)continue;const c=i%5?'rgba(255,255,255,.07)':'rgba(255,255,255,.14)';line([i,-10,0],[i,10,0],c,1,20);line([-10,i,0],[10,i,0],c,1,20)}
+line([-10,0,0],[10,0,0],'#a8343d',1.4,20);line([0,-10,0],[0,10,0],'#5e9a2e',1.4,20);
+const sel=n=>S.sel==n,oc=n=>sel(n)?'#ff9f1c':'#000';
+if(S.vis.Camera){const c=CAMP,f=nrm(sub([0,0,0],c)),r=nrm(crs(f,[0,0,1])),u=crs(r,f),k=c.map((x,i)=>x+f[i]*2.2),cs=[[1,1],[-1,1],[-1,-1],[1,-1]].map(([a,b])=>k.map((x,i)=>x+r[i]*a*1.3+u[i]*b*.75));cs.forEach((p,i)=>{line(c,p,oc('Camera'),sel('Camera')?2:1.2);line(p,cs[(i+1)%4],oc('Camera'),sel('Camera')?2:1.2)});const t=k.map((x,i)=>x+u[i]*1.0);line(cs[0].map((x,i)=>x-r[i]*2.6+u[i]*0),t,oc('Camera'),1)}
+if(S.vis.Light){line(LGT,[LGT[0],LGT[1],0],'rgba(255,255,255,.25)',1);const p=P(LGT);if(p){cx.beginPath();cx.arc(p[0],p[1],9,0,7);cx.strokeStyle=sel('Light')?'#ff9f1c':'#000';cx.lineWidth=sel('Light')?2:1.3;cx.stroke();cx.beginPath();cx.arc(p[0],p[1],3,0,7);cx.stroke()}}
+faceHit=[];
+if(S.vis.Cube){const V=cubeV(),wm=S.mods.some(m=>m.k=='wire'&&m.on);const pr=V.map(P);if(!pr.includes(null)){const cen=V.reduce((a,v)=>a.map((x,i)=>x+v[i]/8),[0,0,0]);const fs=FC.map((f,i)=>{const n=nrm(crs(sub(V[f[1]],V[f[0]]),sub(V[f[2]],V[f[1]]))),fc=f.reduce((a,j)=>a.map((x,k)=>x+V[j][k]/4),[0,0,0]);const out=dot(n,sub(fc,cen))>0?n:n.map(x=>-x);return{f,n:out,vis:dot(out,sub(B.eye,fc))>0,z:dot(sub(fc,B.eye),B.f)}}).sort((a,b)=>b.z-a.z);
+fs.forEach(o=>{const path=new Path2D();o.f.forEach((j,k)=>k?path.lineTo(pr[j][0],pr[j][1]):path.moveTo(pr[j][0],pr[j][1]));path.closePath();if(o.vis)faceHit.push(path);if(!o.vis&&!S.wire&&!wm)return;
+if(!S.wire&&!wm&&o.vis){const l=Math.max(0,dot(o.n,nrm([.4,.3,.85])));const g=Math.round(70+l*95);cx.fillStyle=`rgb(${g},${g},${g+2})`;cx.fill(path);}
+cx.strokeStyle=sel('Cube')?'#ff9f1c':(S.wire||wm?'#cfcfcf':'rgba(0,0,0,.35)');cx.lineWidth=sel('Cube')?2:(S.wire||wm?1:1);cx.setLineDash(!o.vis?[3,3]:[]);cx.stroke(path);cx.setLineDash([])});
+const o=P(S.loc);cx.beginPath();cx.arc(o[0],o[1],3,0,7);cx.fillStyle='#ff9f1c';cx.fill()}}
+/* gizmo */
+gz=[];const gx=W-58,gy=52,R=32;[[1,0,0,'X','#e5444f'],[0,1,0,'Y','#7db83a'],[0,0,1,'Z','#3d83e0'],[-1,0,0,'','#e5444f'],[0,-1,0,'','#7db83a'],[0,0,-1,'','#3d83e0']].map(a=>({a,x:gx+dot([a[0],a[1],a[2]],B.r)*R,y:gy-dot([a[0],a[1],a[2]],B.u)*R,z:dot([a[0],a[1],a[2]],B.f)})).sort((p,q)=>q.z-p.z).forEach(o=>{cx.beginPath();cx.moveTo(gx,gy);cx.lineTo(o.x,o.y);cx.strokeStyle=o.a[4];cx.lineWidth=2;cx.stroke();cx.beginPath();cx.arc(o.x,o.y,8.5,0,7);if(o.a[3]){cx.fillStyle=o.a[4];cx.fill();cx.fillStyle='#111';cx.font='bold 10px sans-serif';cx.textAlign='center';cx.fillText(o.a[3],o.x,o.y+3.5)}else{cx.fillStyle=o.a[4]+'66';cx.fill();cx.strokeStyle=o.a[4];cx.lineWidth=1.2;cx.stroke()}gz.push(o)});
+$('#info').innerHTML=`User ${S.ortho?'Orthographic':'Perspective'}<br>(${S.frame}) Collection | ${S.sel||'None'}`}
+let dirty=3,lastDraw=0;function wake(){dirty=3}
+['pointerdown','pointermove','pointerup','pointercancel','keydown','click','input','change','wheel'].forEach(t=>addEventListener(t,wake,{capture:true,passive:true}));
+function loop(t=0){if(dirty>0||t-lastDraw>500){dirty--;lastDraw=t;draw()}requestAnimationFrame(loop)}
+function resize(){wake();const p=cv.parentElement;W=Math.max(50,p.clientWidth);H=Math.max(50,p.clientHeight);cv.width=W*PX();cv.height=H*PX();cv.style.width=W+'px';cv.style.height=H+'px';tc.width=tcw.clientWidth*PX();tc.height=tcw.clientHeight*PX();tl()}
+/* ---------- viewport interaction ---------- */
+let drag=null;
+cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)/UIS,y=(e.clientY-r.top)/UIS;const g=gz.find(o=>o.a[4]&&Math.hypot(o.x-x,o.y-y)<10);if(g){const a=g.a;if(a[2])S.pitch=a[2]>0?1.5:-1.5;else{S.pitch=0;S.yaw=a[0]>0?0:a[0]<0?Math.PI:a[1]>0?Math.PI/2:-Math.PI/2}say('View snapped');return}
+drag={x,y,x0:x,y0:y,moved:0}};
+cv.onpointermove=e=>{if(!drag)return;const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)/UIS,y=(e.clientY-r.top)/UIS,dx=x-drag.x,dy=y-drag.y;drag.x=x;drag.y=y;drag.moved+=Math.abs(dx)+Math.abs(dy);if(drag.moved<4)return;
+const k=S.dist/(H*1.25),tool=S.tool,onCube=S.sel=='Cube'&&S.vis.Cube;
+if(S.pan||e.shiftKey){S.tg=S.tg.map((v,i)=>v-B.r[i]*dx*k*1.3+B.u[i]*dy*k*1.3)}
+else if(onCube&&tool=='move'){const fr=nrm([B.f[0],B.f[1],0]),rr=nrm([B.r[0],B.r[1],0]);S.loc[0]+=(rr[0]*dx-fr[0]*dy)*k;S.loc[1]+=(rr[1]*dx-fr[1]*dy)*k;fld()}
+else if(onCube&&tool=='rotate'){S.rot[2]+=dx*.8;fld()}
+else if(onCube&&(tool=='scale'||tool=='xform')){const f=1+dx*.006;S.sc=S.sc.map(v=>Math.max(.05,v*f));fld()}
+else{S.yaw-=dx*.008;S.pitch=Math.max(-1.55,Math.min(1.55,S.pitch+dy*.008))}};
+cv.onpointerup=e=>{if(drag&&drag.moved<4){const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)/UIS,y=(e.clientY-r.top)/UIS;cx.setTransform(PX(),0,0,PX(),0,0);const hit=S.vis.Cube&&faceHit.some(p=>cx.isPointInPath(p,x*PX(),y*PX()));const cp=P(CAMP),lp=P(LGT);S.sel=hit?'Cube':(cp&&S.vis.Camera&&Math.hypot(cp[0]-x,cp[1]-y)<40)?'Camera':(lp&&S.vis.Light&&Math.hypot(lp[0]-x,lp[1]-y)<14)?'Light':'';refresh()}drag=null};
+cv.onwheel=e=>{e.preventDefault();S.dist=Math.max(2,Math.min(40,S.dist*(e.deltaY>0?1.1:.9)))};
+$('#nz').onclick=e=>S.dist=Math.max(2,Math.min(40,S.dist*(e.shiftKey?1.2:.8)));
+$('#np').onclick=e=>{S.pan^=1;e.currentTarget.classList.toggle('on',!!S.pan);say(S.pan?'Pan mode: drag to pan':'Orbit mode')};
+function camView(){const c=CAMP;S.tg=[0,0,0];S.dist=Math.hypot(...c);S.yaw=Math.atan2(c[1],c[0]);S.pitch=Math.asin(c[2]/S.dist);S.ortho=0}
+$('#nc').onclick=camView;$('#no').onclick=()=>{S.ortho^=1};
+addEventListener('keydown',e=>{if(/INPUT|SELECT/.test(e.target.tagName))return;const k=e.key.toLowerCase();const m={g:'move',r:'rotate',s:'scale',b:'select'}[k];if(m&&!e.ctrlKey&&!e.metaKey){$(`[data-t=${m}]`).click()}else if(k=='i')key();else if(k==' '){e.preventDefault();$('#tpl').click()}else if(k=='x'||k=='delete'){S.vis[S.sel]=0;refresh()}else if(k=='a'){S.sel='Cube';refresh()}else if(k=='f12')say('Render complete (no renderer in this replica)')});
+/* ---------- outliner ---------- */
+const IC={Camera:'<span class="ic" style="color:#78d0a0">▸</span>',Cube:'<span class="ic" style="color:#ff9f1c">▽</span>',Light:'<span class="ic" style="color:#ffb050">●</span>'};
+function outliner(){const rows=[];const R=(d,lbl,ic,o={})=>rows.push(`<div class="row ${o.s?'s':''}" data-n="${o.n||''}" data-e="${o.e||''}" style="padding-left:${6+d*14}px"><span class="arr">${o.e?(S.ex[o.e]?'▾':'▸'):''}</span><span class="nm">${ic} ${lbl}</span>${o.n?`<span class="tg" data-v="${o.n}" title="Select">⬉</span><span class="tg ${S.vis[o.n]?'':'off'}" data-v="${o.n}" data-k="vis">▭</span><span class="tg ${S.rend[o.n]?'':'off'}" data-v="${o.n}" data-k="rend">◉</span>`:''}</div>`);
+R(0,'Scene Collection','<span class="ic">▤</span>');R(1,'Collection','<span class="ic">▤</span>',{e:'Collection'});
+if(S.ex.Collection){R(2,'Camera',IC.Camera,{n:'Camera',e:'Camera',s:S.sel=='Camera'});if(S.ex.Camera)R(3,'Camera','<span class="ic" style="color:#78d0a0">▣</span>');
+R(2,'Cube',IC.Cube,{n:'Cube',e:'Cube',s:S.sel=='Cube'});if(S.ex.Cube){R(3,'Cube','<span class="ic" style="color:#78d0a0">▽</span>');R(4,'Material','<span class="ic" style="color:#e55">◉</span>');R(3,'Modifiers','<span class="ic" style="color:#6aa0ff">⚙</span>');S.mods.forEach(m=>R(4,m.n,'<span class="ic" style="color:#6aa0ff">▫</span>'))}
+R(2,'Light',IC.Light,{n:'Light',e:'Light',s:S.sel=='Light'});if(S.ex.Light)R(3,'Light','<span class="ic" style="color:#78d0a0">●</span>')}
+$('#tree').innerHTML=rows.join('')}
+$('#tree').onclick=e=>{const a=e.target.closest('.arr'),row=e.target.closest('.row'),t=e.target.closest('.tg');if(t){const n=t.dataset.v;if(t.dataset.k)S[t.dataset.k][n]^=1;else S.sel=n;refresh();return}if(!row)return;if(a&&row.dataset.e){S.ex[row.dataset.e]^=1}else if(row.dataset.n)S.sel=row.dataset.n;refresh()};
+/* ---------- properties ---------- */
+const TABS=[['tool','✎','Tool'],['render','▣','Render'],['output','⎙','Output'],['view','❏','View Layer'],['scene','◐','Scene'],['world','◍','World'],['object','▢','Object'],['mods','🔧','Modifiers'],['part','⁘','Particles'],['phys','◎','Physics'],['con','⌘','Constraints'],['data','▽','Data'],['mat','●','Material'],['tex','▦','Texture']];
+const COL={object:'#ff9f1c',mods:'#6aa0ff',data:'#78d0a0',mat:'#e55',world:'#e55',scene:'#c9a',render:'#ccc'};
+$('#ptabs').innerHTML=TABS.map(t=>`<div data-p="${t[0]}" title="${t[2]}" style="${COL[t[0]]?'color:'+COL[t[0]]:''}">${t[1]}</div>`).join('');
+$('#ptabs').onclick=e=>{const t=e.target.closest('[data-p]');if(t){S.tab=t.dataset.p;props()}};
+const fnum=(l,v,id,u='')=>`<div class="fr"><label>${l}</label><div class="v"><input class="n" type="number" step="any" value="${v}" ${id?`data-f="${id}"`:''}>${u}</div></div>`;
+const f3=(l,arr,k,u)=>['X','Y','Z'].map((a,i)=>`<div class="fr"><label>${i?a:l}</label><div class="v"><input class="n" type="number" step="any" data-f="${k}${i}" value="${(+arr[i]).toFixed(3)}"></div></div>`).join('');
+const ck=(l,c)=>`<label class="ck"><input type="checkbox" ${c?'checked':''}>${l}</label>`;
+const sg=(o,a)=>`<div class="fr"><label></label><div class="seg">${o.map((x,i)=>`<div class="${i==a?'on':''}">${x}</div>`).join('')}</div></div>`;
+const sl=(l,v,p)=>`<div class="fr"><label>${l}</label><div class="sl"><i style="width:${p}%"></i><span>${v}</span></div></div>`;
+const sel=(l,v)=>`<div class="fr"><label>${l}</label><div class="fv">${v} ▾</div></div>`;
+const pn=(t,b,o=1)=>{const k=S.tab+t;const open=k in S.pc?S.pc[k]:o;return`<div class="pn ${open?'':'c'}" data-pk="${k}"><div class="ph"><span>${open?'▾':'▸'}</span>${t}</div><div class="pb">${b}</div></div>`};
+function modBody(m){const A='<div class="two"><div class="btn">Apply</div><div class="btn">Copy</div></div>';if(m.k=='bevel')return A+fnum('Offset',0.1)+sg(['Offset','Width','Depth','Percent'],0)+ck('Only Vertices',0)+ck('Clamp Overlap',1)+ck('Loop Slide',1)+ck('Mark Seams',0)+fnum('Segments',1)+sl('Profile','0.50',50)+sel('Outer','Sharp')+sel('Inner','Sharp')+sg(['None','Angle','Weight','Vertex Gr…'],0)+sg(['Grid Fill','Cutoff'],0);
+if(m.k=='wire')return A+fnum('Thickness',0.02)+fnum('Offset',0)+ck('Even Thickness',1)+ck('Relative Thickness',0)+ck('Boundary',0)+ck('Replace Original',1)+fnum('Material Offset',0);
+if(m.k=='sub')return A+sg(['Catmull-Clark','Simple'],0)+fnum('Levels Viewport',1)+fnum('Render',2)+fnum('Optimal Display','')+ck('Optimal Display',1);return A+fnum('Factor',1)}
+function modsHTML(){return`<div class="fr" style="margin-bottom:4px"><select class="n" id="addm" style="text-align:left"><option>Add Modifier</option><option value="bevel">Bevel</option><option value="wire">Wireframe</option><option value="sub">Subdivision Surface</option><option value="x">Mirror</option><option value="x">Array</option><option value="x">Solidify</option></select></div>`+S.mods.map((m,i)=>`<div class="mod ${m.o?'':'c'}" data-i="${i}"><div class="mh"><span class="arr" data-a="o">${m.o?'▾':'▸'}</span><span class="fv">${m.n.slice(0,3)}</span><span class="btn ${m.on?'on':''}" data-a="v" title="Viewport">▭</span><span class="btn on" title="Render">◉</span><span class="btn" data-a="u">▲</span><span class="btn" data-a="d">▼</span><span class="btn" data-a="x">✕</span></div><div class="mb">${modBody(m)}</div></div>`).join('')}
+function props(){$$('#ptabs div').forEach(d=>d.classList.toggle('on',d.dataset.p==S.tab));const n=S.sel||'Scene',t=S.tab;let h=`<div class="bc"><span>${t=='scene'||t=='world'||t=='render'||t=='output'||t=='view'?'Scene':n}</span><span>›</span><span>${TABS.find(x=>x[0]==t)[2]}</span></div>`;
+if(t=='object')h+=S.sel=='Cube'?pn('Transform',f3('Location',S.loc,'l')+f3('Rotation',S.rot,'r')+f3('Scale',S.sc,'s'))+pn('Delta Transform','',0)+pn('Relations','',0)+pn('Collections','',0)+pn('Instancing','',0):pn('Transform',`<div style="color:var(--t2);padding:4px">Select a mesh to edit its transform.</div>`);
+else if(t=='mods')h+=S.sel=='Cube'?modsHTML():'<div style="color:var(--t2)">Select a mesh to edit modifiers.</div>';
+else if(t=='render')h+=pn('Render Engine',sel('Render Engine','EEVEE'))+pn('Sampling','',0)+pn('Ambient Occlusion','',0)+pn('Bloom','',0)+pn('Color Management',sel('View Transform','Filmic')+sel('Look','None'),0);
+else if(t=='output')h+=pn('Format',fnum('Resolution X',1920)+fnum('Y',1080)+fnum('%',100)+sel('Frame Rate','24 fps'))+pn('Frame Range',fnum('Frame Start',1)+fnum('End',250)+fnum('Step',1))+pn('Output',sel('File Format','PNG'),0);
+else if(t=='view')h+=pn('View Layer',ck('Use for Rendering',1)+ck('Render Single Layer',0))+pn('Passes',['Combined','Z','Mist','Position','Normal','Vector','UV','Denoising Data'].map((x,i)=>ck(x,i<2)).join(''));
+else if(t=='scene')h+=pn('Scene',sel('Camera','Camera')+sel('Background Scene',''))+pn('Units',sel('Unit System','Metric')+sel('Unit Scale','1.000'),0)+pn('Gravity','',0);
+else if(t=='world')h+=pn('Surface','<div class="two"><div class="btn on">Use Nodes</div></div>'+sel('Surface','Background')+sel('Color','■ #303030')+fnum('Strength',1))+pn('Volume','',0)+pn('Mist Pass','',0)+pn('Viewport Display','',0);
+else if(t=='data')h+=pn('Vertex Groups','',0)+pn('Shape Keys','',0)+pn('UV Maps','',0)+pn('Attributes','',0)+pn('Normals','',0)+pn('Geometry Data','',0);
+else if(t=='mat')h+=pn('Surface',sel('Surface','Principled BSDF')+sel('Base Color','■ #cccccc')+sl('Metallic','0.000',0)+sl('Roughness','0.500',50)+fnum('IOR',1.45))+pn('Volume','',0)+pn('Settings','',0);
+else h+=pn(TABS.find(x=>x[0]==t)[2],`<div style="color:var(--t2);padding:4px">No settings to show for this object.</div>`);
+$('#pc').innerHTML=h}
+$('#pc').onclick=e=>{const ph=e.target.closest('.ph');if(ph){const p=ph.parentElement;S.pc[p.dataset.pk]=p.classList.contains('c')?1:0;props();return}
+const sg=e.target.closest('.seg div');if(sg){[...sg.parentElement.children].forEach(c=>c.classList.toggle('on',c==sg));return}
+const b=e.target.closest('[data-a]');if(b){const i=+b.closest('.mod').dataset.i,a=b.dataset.a,m=S.mods;if(a=='o')m[i].o^=1;if(a=='v')m[i].on^=1;if(a=='x')m.splice(i,1);if(a=='u'&&i>0)[m[i-1],m[i]]=[m[i],m[i-1]];if(a=='d'&&i<m.length-1)[m[i+1],m[i]]=[m[i],m[i+1]];props();outliner()}};
+$('#pc').onchange=e=>{if(e.target.id=='addm'){const o=e.target.selectedOptions[0];if(o.index){S.mods.push({n:o.textContent,k:o.value,o:1,on:1});props();outliner()}return}};
+$('#pc').oninput=e=>{const f=e.target.dataset.f;if(!f)return;const v=parseFloat(e.target.value)||0,i=+f[1];({l:S.loc,r:S.rot,s:S.sc})[f[0]][i]=v};
+function fld(){if(S.tab=='object'&&S.sel=='Cube')$$('#pc [data-f]').forEach(i=>{const f=i.dataset.f;i.value=({l:S.loc,r:S.rot,s:S.sc})[f[0]][+f[1]].toFixed(3)})}
+/* ---------- timeline ---------- */
+const tc=$('#tlc'),tcw=tc.parentElement,tx=tc.getContext('2d');
+function tl(){if(!tc.width)return;const w=tc.width/PX(),h=tc.height/PX();tx.setTransform(PX(),0,0,PX(),0,0);tx.fillStyle='#232323';tx.fillRect(0,0,w,h);tx.fillStyle='#2e2e2e';tx.fillRect(0,0,w,20);const rg=S.end-S.start,X=f=>10+(f-S.start)/rg*(w-20);tx.font='10px sans-serif';tx.textAlign='center';
+const step=Math.max(10,Math.ceil(24*rg/Math.max(1,w-20)/10)*10);for(let f=S.start;f<=S.end;f+=step){const x=X(f);tx.fillStyle='#8a8a8a';tx.fillText(f,x,13);tx.fillStyle='rgba(255,255,255,.08)';tx.fillRect(x,20,1,h)}
+Object.keys(S.keys).forEach(k=>{const x=X(+k),y=h/2+8;tx.fillStyle='#ffd24a';tx.beginPath();tx.moveTo(x,y-6);tx.lineTo(x+5,y);tx.lineTo(x,y+6);tx.lineTo(x-5,y);tx.fill()});
+const x=X(S.frame);tx.fillStyle='#4772b3';tx.fillRect(x-1,0,2,h);tx.fillRect(x-12,2,24,15);tx.fillStyle='#fff';tx.fillText(S.frame,x,13);tc._X=X;tc._w=w}
+function setF(f){wake();S.frame=Math.max(S.start,Math.min(S.end,Math.round(f)));$('#fr').value=S.frame;evalAnim();tl()}
+function evalAnim(){const ks=Object.keys(S.keys).map(Number).sort((a,b)=>a-b);if(!ks.length)return;let a=ks[0],b=ks[ks.length-1];for(const k of ks){if(k<=S.frame)a=k;}b=ks.find(k=>k>=S.frame)??a;const A=S.keys[a],Bk=S.keys[b],t=b==a?0:(S.frame-a)/(b-a);S.loc=A.map((v,i)=>v+(Bk[i]-v)*t);fld()}
+function key(){if(S.sel!='Cube')return say('Select the Cube to insert a keyframe');S.keys[S.frame]=[...S.loc];tl();say('Keyframe inserted at frame '+S.frame)}
+let td=0;tc.onpointerdown=e=>{td=1;tc.setPointerCapture(e.pointerId);tcm(e)};tc.onpointermove=e=>td&&tcm(e);tc.onpointerup=()=>td=0;
+function tcm(e){const r=tc.getBoundingClientRect(),w=r.width/UIS;setF(S.start+((e.clientX-r.left)/UIS-10)/(w-20)*(S.end-S.start))}
+$('#fr').onchange=e=>setF(+e.target.value);$('#fs').onchange=e=>{S.start=+e.target.value;tl()};$('#fe').onchange=e=>{S.end=+e.target.value;tl()};
+$('#t0').onclick=()=>setF(S.start);$('#t1').onclick=()=>setF(S.end);$('#tp').onclick=()=>setF(S.frame-1);$('#tn').onclick=()=>setF(S.frame+1);
+$('#tpl').onclick=e=>{S.play^=1;e.currentTarget.textContent=S.play?'❚❚':'▶'};
+let lt=0;setInterval(()=>{if(S.play)setF(S.frame>=S.end?S.start:S.frame+1)},1000/24);
+/* ---------- preferences ---------- */
+const PF={Interface:[['Display',[['ui'],['s','Line Width','Default'],['c','Splash Screen',1],['c','Developer Extras',1],['c','User Tooltips',1],['c','Python Tooltips',1]]],['Editors',[['c','Region Overlap',1],['c','Navigation Controls',0],['s','Color Picker Type','Circle (HSV)'],['s','Header Position','Keep Existing'],['s','Factor Display Type','Factor']]],['Translation',[['s','Language','English (English)'],['c','Tooltips',1],['c','Interface',0],['c','New Data',0]]]],
+Themes:[['Theme',[['s','Preset','Blender Dark'],['col','3D Viewport','#3d3d3d','vbg'],['col','Header','#303030','hdr'],['col','Properties Panel','#282828','pan']]]],
+Viewport:[['Display',[['c','Text Info',1],['c','Mini Axes',1],['c','Object Origins',1],['n','Gizmo Size','80']]],['Quality',[['s','Multisampling','FXAA'],['s','Smooth Wires','On']]]],
+Lights:[['Studio Lights',[['s','Default','Default'],['c','Use World Lighting',0]]]],
+Editing:[['Objects',[['c','Enter Edit Mode',0],['s','Align New Objects To','World'],['c','Link Materials To','Object Data']]],['Undo',[['n','Steps','32'],['c','Global Undo',1]]]],
+Animation:[['Timeline',[['c','Show Playback Controls',1],['s','Default Interpolation','Bezier']]],['F-Curves',[['n','Handle Size','10']]]],
+'Add-ons':[['Add-ons',[['c','Import-Export: FBX format',1],['c','Import-Export: Wavefront OBJ',1],['c','Mesh: Extra Objects',0],['c','Node: Node Wrangler',0]]]],
+Input:[['Mouse',[['c','Emulate 3 Button Mouse',0],['c','Continuous Grab',1],['n','Drag Threshold','3 px']]]],Navigation:[['Orbit & Pan',[['s','Orbit Style','Turntable'],['c','Auto Perspective',1],['c','Zoom to Mouse Position',0]]],['Zoom',[['s','Zoom Style','Dolly']]]],
+Keymap:[['Preset',[['s','Keymap','Blender'],['s','Select With','Left']]]],System:[['Memory & Limits',[['n','Undo Memory','0 MB'],['s','Anisotropic Filtering','2×']]]],'Save & Load':[['Blend Files',[['c','Auto Save',1],['n','Timer (Minutes)','2']]]],'File Paths':[['Data',[['s','Fonts','//'],['s','Temporary Files','/tmp/']]]],Experimental:[['Prototypes',[['c','New Curves Tools',0]]]]};
+let pcat='Interface';
+function pnav(){$('#pnav').innerHTML=Object.keys(PF).map(k=>(k=='Add-ons'||k=='Input'||k=='System'||k=='Experimental'?'<hr>':'')+`<div class="${k==pcat?'on':''}">${k}</div>`).join('');$('#pcont').innerHTML=PF[pcat].map(([t,rows])=>`<div class="pn"><div class="ph"><span>▾</span>${t}</div><div class="pb">${rows.map(r=>r[0]=='ui'?'<div id="uibox"></div>':r[0]=='c'?(typeof r[2]=='string'?`<div class="fr"><label>${r[1]}</label><div class="fv">${r[2]}</div></div>`:ck(r[1],r[2])):r[0]=='s'?sel(r[1],r[2]):r[0]=='col'?`<div class="fr"><label>${r[1]}</label><input type="color" value="${r[2]}" data-c="${r[3]}"></div>`:`<div class="fr"><label>${r[1]}</label><div class="v"><input class="n" value="${r[2]}"></div></div>`).join('')}</div></div>`).join('');uiPanel()}
+function uiPanel(){const el=$('#uibox');if(!el)return;const over=uiPct>uiLimit;
+el.innerHTML=`<div class="fr"><label>UI Scale</label><div class="v uistep" style="flex:1"><div class="btn" data-ui="${uiPct-5}">−</div><b>${uiPct}%</b><div class="btn" data-ui="${uiPct+5}">+</div></div></div><div class="fr"><label>Size</label><div class="v uis" style="flex:1">${UI_PRESETS.map(p=>`<div class="btn${p==uiPct?' on':''}" data-ui="${p}">${p}%</div>`).join('')}</div></div>${over?`<div id="uinote">This screen fits up to ${uiLimit}%, so ${uiLimit}% is shown. Your ${uiPct}% applies on larger screens.</div>`:''}`}
+$('#pcont').onclick=e=>{const b=e.target.closest('[data-ui]');if(b)setUIScale(+b.dataset.ui)};
+$('#pnav').onclick=e=>{const d=e.target.closest('div');if(d){pcat=d.textContent;pnav()}};
+$('#pcont').oninput=e=>{if(e.target.dataset.c){const c=e.target.value,k=e.target.dataset.c;if(k=='vbg')S.vbg=c;if(k=='hdr')document.documentElement.style.setProperty('--h',c);if(k=='pan')document.documentElement.style.setProperty('--p',c)}};
+function openPref(){pnav();$('#pref').classList.add('on')}$('#pclose').onclick=()=>$('#pref').classList.remove('on');
+/* ---------- console ---------- */
+const bpy={context:{get active_object(){return{name:S.sel,location:S.loc.map(v=>+v.toFixed(3))}},scene:{get frame_current(){return S.frame}}},data:{objects:['Camera','Cube','Light']}};
+$('#cin').onkeydown=e=>{if(e.key!='Enter')return;const c=e.target.value;e.target.value='';let r;try{r=JSON.stringify(Function('bpy','return '+c)(bpy))}catch(x){r='Error: '+x.message}$('#cout').innerHTML+='<br>&gt;&gt;&gt; '+c.replace(/</g,'&lt;')+'<br>'+String(r).replace(/</g,'&lt;')};
+/* ---------- boot ---------- */
+function refresh(){outliner();props();stat()}
+function stat(){$('#stat').textContent=`Collection | ${S.sel||'None'} | Verts:8 | Faces:6 | Tris:12 | Objects:${S.sel?1:0}/3`}
+addEventListener('resize',()=>{applyUI();resize();uiPanel()});new ResizeObserver(resize).observe(cv.parentElement);new ResizeObserver(resize).observe(tcw);
+refresh();shd();resize();loop();
+</script><script>
+/* ---------- mesh system ---------- */
+const TAU=Math.PI*2,rg=n=>[...Array(n).keys()];
+const ring=(n,r,z)=>rg(n).map(i=>[r*Math.cos(TAU*i/n),r*Math.sin(TAU*i/n),z]);
+function grid(nx,ny,f,wx,wy){const V=[],F=[];for(let j=0;j<ny+!wy;j++)for(let i=0;i<nx+!wx;i++)V.push(f(i/nx,j/ny));const w=nx+!wx,id=(i,j)=>(j%(ny+!wy))*w+i%w;for(let j=0;j<ny;j++)for(let i=0;i<nx;i++)F.push([id(i,j),id(i+1,j),id(i+1,j+1),id(i,j+1)]);return{V,F}}
+function ico(sub,r){const t=(1+5**.5)/2;let V=[[-1,t,0],[1,t,0],[-1,-t,0],[1,-t,0],[0,-1,t],[0,1,t],[0,-1,-t],[0,1,-t],[t,0,-1],[t,0,1],[-t,0,-1],[-t,0,1]].map(nrm),F='0,11,5 0,5,1 0,1,7 0,7,10 0,10,11 1,5,9 5,11,4 11,10,2 10,7,6 7,1,8 3,9,4 3,4,2 3,2,6 3,6,8 3,8,9 4,9,5 2,4,11 6,2,10 8,6,7 9,8,1'.split(' ').map(s=>s.split(',').map(Number));
+for(let s=1;s<sub;s++){const m={},mid=(a,b)=>m[a<b?a+'_'+b:b+'_'+a]??=V.push(nrm(V[a].map((x,i)=>x+V[b][i])))-1;F=F.flatMap(([a,b,c])=>{const x=mid(a,b),y=mid(b,c),z=mid(c,a);return[[a,x,z],[b,y,x],[c,z,y],[x,y,z]]})}return{V:V.map(v=>v.map(x=>x*r)),F}}
+function cone(n,r1,r2,d,cap){const a=ring(n,r1,-d/2),V=[...a],F=[];if(r2>0){V.push(...ring(n,r2,d/2));rg(n).forEach(i=>F.push([i,(i+1)%n,n+(i+1)%n,n+i]))}else{V.push([0,0,d/2]);rg(n).forEach(i=>F.push([i,(i+1)%n,n]))}if(cap){F.push(rg(n).reverse());if(r2>0)F.push(rg(n).map(i=>n+i))}return{V,F}}
+function sphere(n,m,r){const V=[[0,0,-r]],F=[];for(let j=1;j<m;j++){const a=Math.PI*j/m;V.push(...ring(n,r*Math.sin(a),-r*Math.cos(a)))}const top=V.push([0,0,r])-1,id=(j,i)=>1+(j-1)*n+i%n;rg(n).forEach(i=>{F.push([0,id(1,i+1),id(1,i)]);for(let j=1;j<m-1;j++)F.push([id(j,i),id(j,i+1),id(j+1,i+1),id(j+1,i)]);F.push([id(m-1,i),id(m-1,i+1),top])});return{V,F}}
+const C=(k,d,min=0,max=128)=>[k,d,min,max];
+const PRIM={Plane:[[C('Size',2)],p=>grid(1,1,(u,v)=>[(u-.5)*p.Size,(v-.5)*p.Size,0])],
+Cube:[[C('Size',2)],p=>{const h=p.Size/2;return{V:rg(8).map(i=>[i&1?h:-h,i&2?h:-h,i&4?h:-h]),F:[[0,2,3,1],[4,5,7,6],[0,1,5,4],[2,6,7,3],[0,4,6,2],[1,3,7,5]]}}],
+Circle:[[C('Vertices',32,3),C('Radius',1),C('Fill',0,0,1)],p=>{const V=ring(p.Vertices,p.Radius,0),n=V.length;return p.Fill?{V,F:[rg(n)]}:{V,F:[],E:rg(n).map(i=>[i,(i+1)%n])}}],
+'UV Sphere':[[C('Segments',32,3),C('Rings',16,3,64),C('Radius',1)],p=>sphere(p.Segments,p.Rings,p.Radius)],
+'Ico Sphere':[[C('Subdivisions',2,1,4),C('Radius',1)],p=>ico(p.Subdivisions,p.Radius)],
+Cylinder:[[C('Vertices',32,3),C('Radius',1),C('Depth',2),C('Caps',1,0,1)],p=>cone(p.Vertices,p.Radius,p.Radius,p.Depth,p.Caps)],
+Cone:[[C('Vertices',32,3),C('Radius 1',1),C('Radius 2',0),C('Depth',2),C('Caps',1,0,1)],p=>cone(p.Vertices,p['Radius 1'],p['Radius 2'],p.Depth,p.Caps)],
+Torus:[[C('Major Segments',48,3),C('Minor Segments',12,3,64),C('Major Radius',1),C('Minor Radius',.25)],p=>grid(p['Major Segments'],p['Minor Segments'],(u,v)=>{const R=p['Major Radius']+p['Minor Radius']*Math.cos(TAU*v);return[R*Math.cos(TAU*u),R*Math.sin(TAU*u),p['Minor Radius']*Math.sin(TAU*v)]},1,1)],
+Grid:[[C('X Subdivisions',10,1,64),C('Y Subdivisions',10,1,64),C('Size',2)],p=>grid(p['X Subdivisions'],p['Y Subdivisions'],(u,v)=>[(u-.5)*p.Size,(v-.5)*p.Size,0])]};
+const build=(t,p)=>PRIM[t][1](p),defs=t=>Object.fromEntries(PRIM[t][0].map(c=>[c[0],c[1]]));
+let O={},last=null;S.edit=0;const picked=new Set;
+const mk=(t,loc=[0,0,0],mods=[])=>({p:defs(t),...build(t,defs(t)),type:t,loc,rot:[0,0,0],sc:[1,1,1],mods,keys:{}});
+const cubeMods=S.mods;
+function reset(){O={Cube:mk('Cube',[0,0,0],cubeMods.slice())};S.vis={Camera:1,Cube:1,Light:1};S.rend={...S.vis};S.sel='Cube';S.edit=0;S.keys={};last=null;S.frame=1}
+const cur=()=>O[S.sel]&&S.vis[S.sel]?O[S.sel]:null;
+function unique(t){let n=t,i=0;while(O[n])n=t+'.'+String(++i).padStart(3,'0');return n}
+function setEdit(v){S.edit=v&&cur()?1:0;picked.clear();if(S.edit)cur().V.forEach((_,i)=>picked.add(i));$('#modeb').textContent=(S.edit?'Edit Mode':'Object Mode')+' ▾';refresh()}
+function add(t){const n=unique(t);O[n]=mk(t);S.vis[n]=S.rend[n]=1;S.sel=n;S.ex.Collection=1;last=n;setEdit(S.edit);say('Added '+n)}
+function del(){const o=cur();if(!o){if(S.sel){S.vis[S.sel]=0;refresh()}return}if(S.edit){const map=[];let k=0;o.V=o.V.filter((_,i)=>{if(picked.has(i))return false;map[i]=k++;return true});const keep=f=>f.every(i=>!picked.has(i)),re=f=>f.map(i=>map[i]);o.F=o.F.filter(keep).map(re);o.E=o.E&&o.E.filter(keep).map(re);picked.clear();o.edited=1}else{delete O[S.sel];delete S.vis[S.sel];S.sel=''}refresh()}
+function dup(){const o=cur();if(!o||S.edit)return say('Select a mesh in Object Mode');const n=unique(S.sel.replace(/\.\d+$/,''));O[n]=structuredClone(o);S.vis[n]=S.rend[n]=1;S.sel=n;last=null;refresh();say('Duplicated: '+n+' (move with G)')}
+function rotv(v,rot,inv){let a=[...v];(inv?[2,1,0]:[0,1,2]).forEach(k=>{const t=rot[k]*Math.PI/180*(inv?-1:1),i=(k+1)%3,j=(k+2)%3,x=a[i],y=a[j];a[i]=x*Math.cos(t)-y*Math.sin(t);a[j]=x*Math.sin(t)+y*Math.cos(t)});return a}
+let world=o=>o.V.map(v=>rotv(v.map((x,i)=>x*o.sc[i]),o.rot).map((x,i)=>x+o.loc[i]));
+/* draw: original scene first, then all meshes depth sorted */
+const base=draw;let hits=[];
+draw=function(){const v=S.vis,s=S.vis;S.vis={...v,Cube:0};base();S.vis=s;hits=[];const items=[];
+const gpu=window.BMGL&&BMGL.ok();if(gpu)BMGL.draw();else{
+for(const[n,o]of Object.entries(O)){if(!S.vis[n]||o.type=='Armature')continue;const V=world(o),pr=V.map(P),wm=S.wire||o.mods.some(m=>m.k=='wire'&&m.on),a=n==S.sel,c=V.reduce((s,q)=>s.map((x,i)=>x+q[i]/V.length),[0,0,0]);
+const push=(idx,face)=>{if(idx.some(i=>!pr[i]))return;items.push({n,idx,face,pr,V,wm,a,c,z:idx.reduce((s,i)=>s+pr[i][2],0)/idx.length})};o.F.forEach(f=>push(f,1));(o.E||[]).forEach(e=>push(e,0))}
+items.sort((p,q)=>q.z-p.z);
+for(const t of items){const path=new Path2D();t.idx.forEach((j,k)=>k?path.lineTo(t.pr[j][0],t.pr[j][1]):path.moveTo(t.pr[j][0],t.pr[j][1]));if(t.face){path.closePath();if(!t.wm){const[a,b,c]=t.idx.map(i=>t.V[i]);let N=nrm(crs(sub(b,a),sub(c,a)));if(dot(N,sub(B.eye,a))<0)N=N.map(x=>-x);const g=Math.round(70+95*Math.max(0,dot(N,nrm([.4,.3,.85]))));cx.fillStyle=`rgb(${g},${g},${g+2})`;cx.fill(path)}}
+hits.push({n:t.n,path,face:t.face,pts:t.idx.map(i=>t.pr[i])});cx.lineWidth=t.a?1.3:1;cx.strokeStyle=t.a?(S.edit?'#111':'#ff9f1c'):t.wm||!t.face?'#ccc':'rgba(0,0,0,.2)';cx.stroke(path)}}
+const o=cur();if(o){const W3=gpu&&!(S.edit&&o.type=='Armature')?[]:world(o);if(S.edit)W3.forEach((q,i)=>{const p=P(q);if(p){cx.fillStyle=picked.has(i)?'#ff9f1c':'#000';cx.fillRect(p[0]-2.5,p[1]-2.5,5,5)}});else{const p=P(o.loc);if(p){cx.fillStyle='#ff9f1c';cx.beginPath();cx.arc(p[0],p[1],3,0,7);cx.fill()}}}
+panel()};
+/* picking and transforms */
+const pos=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)/UIS,(e.clientY-r.top)/UIS]};
+const up=cv.onpointerup,move=cv.onpointermove;
+cv.onpointerup=e=>{if(!drag||drag.moved>=4)return void(drag=null);const[x,y]=pos(e),d=p=>p?Math.hypot(p[0]-x,p[1]-y):1e9;
+if(S.edit&&cur()){let best=-1,m=16;world(cur()).forEach((q,i)=>{const l=d(P(q));if(l<m){m=l;best=i}});if(!e.shiftKey&&!S.multi)picked.clear();if(best>=0)picked.has(best)&&(e.shiftKey||S.multi)?picked.delete(best):picked.add(best);drag=null;return}
+cx.setTransform(PX(),0,0,PX(),0,0);const h=window.BMGL&&BMGL.ok()?BMGL.pick(x,y):[...hits].reverse().find(h=>h.face?cx.isPointInPath(h.path,x*PX(),y*PX()):h.pts.some(p=>d(p)<12));
+S.sel=h?h.n:S.vis.Camera&&d(P(CAMP))<40?'Camera':S.vis.Light&&d(P(LGT))<14?'Light':'';drag=null;refresh()};
+cv.onpointermove=e=>{const o=cur(),t=S.tool;if(!drag||!o||S.pan||e.shiftKey||!['move','rotate','scale','xform'].includes(t))return move(e);const[x,y]=pos(e),dx=x-drag.x,dy=y-drag.y;drag.x=x;drag.y=y;drag.moved+=Math.abs(dx)+Math.abs(dy);if(drag.moved<4)return;
+const k=S.dist/(H*1.25),d=B.r.map((r,i)=>(r*dx-B.u[i]*dy)*k),f=1+dx*.006;
+if(S.edit){const n=picked.size;if(!n)return;if(!drag.saved){drag.saved=1;EM.push()}const V=o.V;let c0=0,c1=0,c2=0;for(const i of picked){c0+=V[i][0];c1+=V[i][1];c2+=V[i][2]}c0/=n;c1/=n;c2/=n;
+if(t=='move'){const l=rotv(d,o.rot,1),a=l[0]/(o.sc[0]||1),b=l[1]/(o.sc[1]||1),c=l[2]/(o.sc[2]||1);for(const i of picked){const v=V[i];V[i]=[v[0]+a,v[1]+b,v[2]+c]}}
+else if(t=='rotate'){const r=dx*.8*Math.PI/180,co=Math.cos(r),si=Math.sin(r);for(const i of picked){const v=V[i],x=v[0]-c0,y=v[1]-c1;V[i]=[c0+x*co-y*si,c1+x*si+y*co,v[2]]}}
+else for(const i of picked){const v=V[i];V[i]=[c0+(v[0]-c0)*f,c1+(v[1]-c1)*f,c2+(v[2]-c2)*f]}
+o.edited=1;window.BMGL&&BMGL.moved()}
+else if(!drag.saved&&(drag.saved=1,EM.push()),t=='move')d.forEach((v,i)=>o.loc[i]+=v);else if(t=='rotate')o.rot[2]+=dx*.8;else o.sc.forEach((v,i)=>o.sc[i]=Math.max(.05,v*f));fld()};
+/* Adjust Last Operation panel */
+const pnl=document.createElement('div');pnl.style.cssText='position:absolute;left:44px;bottom:6px;z-index:6;background:#303030ee;border-radius:5px;padding:5px;max-height:70%;overflow:auto;width:190px';$('#vwrap').appendChild(pnl);pnl.style.display='none';let shown='',open=0;
+function panel(){const o=last&&O[last],ok=o&&last==S.sel&&!S.edit&&!o.edited,key=ok?last+open:'';if(key==shown)return;shown=key;pnl.style.display=ok?'':'none';if(ok)pnl.innerHTML=`<div id="alo">${open?'▾':'▸'} Add ${o.type}</div>`+(open?PRIM[o.type][0].map(([k,,a,b])=>`<div class="fr"><label>${k}</label><input class="n" type="number" step="any" data-k="${k}" min="${a}" max="${b}" value="${o.p[k]}"></div>`).join(''):'')}
+pnl.onclick=e=>{if(e.target.id=='alo'){open^=1;shown=''}};
+pnl.onchange=e=>{const o=O[last],k=e.target.dataset.k,[,d,a,b]=PRIM[o.type][0].find(c=>c[0]==k);let v=parseFloat(e.target.value);if(isNaN(v))v=d;v=Math.max(a,Math.min(b,v));if(Number.isInteger(d)&&!/Radius|Depth|Size/.test(k))v=Math.round(v);o.p[k]=e.target.value=v;Object.assign(o,{E:undefined},build(o.type,o.p));stat()};
+/* UI integration */
+const bind=()=>{const o=O[S.sel];if(S.edit&&!cur()){S.edit=0;$('#modeb').textContent='Object Mode ▾'}S.loc=o?o.loc:[0,0,0];S.rot=o?o.rot:[0,0,0];S.sc=o?o.sc:[1,1,1];S.mods=o?o.mods:[];S.keys=o?o.keys:{}};
+refresh=()=>{bind();outliner();props();stat();tl()};
+stat=()=>{let v=0,f=0,t=0;Object.entries(O).forEach(([n,o])=>{if(S.vis[n]){v+=o.V.length;f+=o.F.length;o.F.forEach(x=>t+=x.length-2)}});$('#stat').textContent=`${S.sel||'None'} | Verts:${v} | Faces:${f} | Tris:${t} | Objects:${Object.keys(O).length+2}`};
+outliner=()=>{const row=(n,c)=>`<div class="row ${S.sel==n?'s':''}" data-n="${n}" style="padding-left:34px"><span class="nm"><span class="ic" style="color:${c}">▽</span> ${n}</span><span class="tg ${S.vis[n]?'':'off'}" data-v="${n}" data-k="vis">▭</span><span class="tg ${S.rend[n]?'':'off'}" data-v="${n}" data-k="rend">◉</span></div>`;$('#tree').innerHTML='<div class="row" style="padding-left:6px">▤ Scene Collection</div><div class="row" style="padding-left:20px">▤ Collection</div>'+row('Camera','#78d0a0')+Object.keys(O).map(n=>row(n,'#ff9f1c')).join('')+row('Light','#ffb050')};
+const props0=props;props=()=>{const n=S.sel;if(O[n]&&(S.tab=='object'||S.tab=='mods')){S.sel='Cube';props0();S.sel=n;$('#pc .bc span').textContent=n}else if(S.tab=='object'||S.tab=='mods'){S.sel='';props0();S.sel=n}else props0()};
+fld=()=>{if(S.tab=='object'&&cur())$$('#pc [data-f]').forEach(i=>i.value=({l:S.loc,r:S.rot,s:S.sc})[i.dataset.f[0]][+i.dataset.f[1]].toFixed(3))};
+key=()=>{const o=cur();if(!o)return say('Select a mesh to insert a keyframe');o.keys[S.frame]=[...o.loc];tl();say('Keyframe inserted at frame '+S.frame)};
+evalAnim=()=>{for(const o of Object.values(O)){const ks=Object.keys(o.keys).map(Number).sort((a,b)=>a-b);if(!ks.length)continue;const a=[...ks].reverse().find(k=>k<=S.frame)??ks[0],b=ks.find(k=>k>=S.frame)??a,t=a==b?0:(S.frame-a)/(b-a);o.keys[a].forEach((v,i)=>o.loc[i]=v+(o.keys[b][i]-v)*t)}fld()};
+function menu(items,x,y){closeDD();dd=document.createElement('div');dd.className='dd';dd.innerHTML=items.map(i=>`<div>${i}</div>`).join('');document.body.appendChild(dd);dd.style.left=Math.max(0,Math.min(x,document.body.clientWidth-160))+'px';dd.style.top=Math.max(0,Math.min(y,document.body.clientHeight-dd.offsetHeight-4))+'px';dd.onclick=e=>{const t=e.target.textContent;closeDD();act(t)}}
+const meshMenu=()=>setTimeout(()=>menu(Object.keys(PRIM),50,60),0);
+MENUS.Add=['Mesh ▸','Camera','Light'];MENUS.Object.push('Duplicate Objects','Delete');MENUS.Select.push('Extend Selection');
+const act0=act;act=t=>{t=t.trim();if(PRIM[t])return add(t);const M={'Mesh ▸':meshMenu,'Delete':del,'Duplicate Objects':dup,'New':()=>{reset();refresh()},'Show Hidden':()=>{Object.keys(S.vis).forEach(n=>S.vis[n]=1);refresh()},'Delete Keys':()=>{const o=cur();if(o)o.keys={};refresh()},'All':()=>{if(S.edit&&cur())cur().V.forEach((_,i)=>picked.add(i));else if(!S.sel)S.sel=Object.keys(O)[0]||'';refresh()},'None':()=>{S.edit?picked.clear():S.sel='';refresh()},'Invert':()=>{if(S.edit&&cur())cur().V.forEach((_,i)=>picked.has(i)?picked.delete(i):picked.add(i))},'Extend Selection':()=>{S.multi^=1;say('Extend selection '+(S.multi?'on':'off'))},'Frame Selected':()=>{S.tg=cur()?[...cur().loc]:[0,0,0];S.dist=11}};M[t]?M[t]():act0(t)};
+$('#modeb').onclick=()=>cur()?setEdit(!S.edit):say('Select a mesh first');
+$('[data-t=add]').addEventListener('click',meshMenu);
+addEventListener('keydown',e=>{if(/INPUT|SELECT/.test(e.target.tagName))return;const k=e.key.toLowerCase();const f=e.shiftKey&&k=='a'?meshMenu:e.shiftKey&&k=='d'?dup:k=='tab'?()=>$('#modeb').onclick():k=='x'||k=='delete'?del:k=='a'?()=>act('All'):null;if(f){e.preventDefault();e.stopImmediatePropagation();f()}},true);
+bpy.data={get objects(){return['Camera',...Object.keys(O),'Light']}};
+reset();refresh();
+</script>
+<script id="em">
+(()=>{let mode='v',U=[],R=[];
+const snap=()=>JSON.stringify([O,S.sel,[...picked]]),swap=d=>{const o=O[d.n];if(o){const now=d.ids.map(i=>o.V[i]);d.ids.forEach((i,k)=>o.V[i]=d.V[k]);d.V=now;refresh()}return d},trim=()=>{let n=0,i=U.length;while(i>0&&U.length-i<64&&(n+=U[i-1].length)<4e7)i--;U.splice(0,Math.min(i,Math.max(0,U.length-3)))},push=()=>{U.push(snap());trim();R=[]};
+const load=s=>{const[o,n,p]=JSON.parse(s);O=o;S.sel=n;picked.clear();p.forEach(i=>picked.add(i));Object.keys(O).forEach(k=>S.vis[k]??=1);last=null;refresh()};
+const undo=()=>{if(!U.length)return;const e=U.pop();if(typeof e=='string'){R.push(snap());load(e)}else R.push(swap(e))},redo=()=>{if(!R.length)return;const e=R.pop();if(typeof e=='string'){U.push(snap());load(e)}else U.push(swap(e))};
+const M=()=>cur(),key=(a,b)=>a<b?a+'_'+b:b+'_'+a,sel=i=>picked.has(i),add3=(a,b,k=1)=>a.map((x,i)=>x+b[i]*k),mid=a=>a.reduce((s,p)=>add3(s,p,1/a.length),[0,0,0]);
+const edges=o=>{const m=new Map,put=(a,b,f)=>{const k=key(a,b);if(!m.has(k))m.set(k,{a,b,f:[]});if(f!=null)m.get(k).f.push(f)};o.F.forEach((f,n)=>f.forEach((a,i)=>put(a,f[(i+1)%f.length],n)));(o.E||[]).forEach(e=>put(...e));return m};
+const selF=o=>o.F.map((f,i)=>f.every(sel)?i:-1).filter(i=>i>=0),selE=o=>[...edges(o).values()].filter(e=>sel(e.a)&&sel(e.b));
+const choose=a=>{picked.clear();a.forEach(i=>picked.add(i))};
+function compact(o){const used=new Set([...o.F.flat(),...(o.E||[]).flat()]),map=[],V=[];o.V.forEach((v,i)=>{if(used.has(i)||sel(i)){map[i]=V.length;V.push(v)}});o.V=V;o.F=o.F.map(f=>f.map(i=>map[i]));if(o.E)o.E=o.E.map(e=>e.map(i=>map[i]));choose([...picked].map(i=>map[i]).filter(i=>i!=null))}
+function extrude(o){const sf=new Set(selF(o)),es=edges(o),dup={},D=i=>dup[i]??=o.V.push([...o.V[i]])-1;o.E??=[];
+const se=selE(o),N=[0,0,0];sf.forEach(n=>{const f=o.F[n];f.forEach((a,i)=>{const p=o.V[a],q=o.V[f[(i+1)%f.length]];N[0]+=(p[1]-q[1])*(p[2]+q[2]);N[1]+=(p[2]-q[2])*(p[0]+q[0]);N[2]+=(p[0]-q[0])*(p[1]+q[1])})});
+const sides=[];if(sf.size){sf.forEach(n=>{const f=o.F[n];f.forEach((a,i)=>{const b=f[(i+1)%f.length];if(es.get(key(a,b)).f.filter(x=>sf.has(x)).length==1)sides.push([a,b])})});sides.forEach(([a,b])=>sides.length&&o.F.push([a,b,D(b),D(a)]));sf.forEach(n=>o.F[n]=o.F[n].map(D))}
+else if(se.length)se.forEach(e=>o.F.push([e.a,e.b,D(e.b),D(e.a)]));else[...picked].forEach(i=>o.E.push([i,D(i)]));
+const l=Math.hypot(...N)||1,off=sf.size?N.map(x=>x/l*.5):[0,0,.5];Object.values(dup).forEach(i=>o.V[i]=add3(o.V[i],off));choose(Object.values(dup));compact(o);S.tool='move'}
+function remove(o,t){const sf=new Set(selF(o)),es=new Set(selE(o).map(e=>key(e.a,e.b))),all=edges(o);
+const gone=(f)=>f.some((a,i)=>es.has(key(a,f[(i+1)%f.length])));
+if(t=='v'){o.F=o.F.filter(f=>!f.some(sel));o.E=(o.E||[]).filter(e=>!e.some(sel))}else if(t=='e'){o.F=o.F.filter(f=>!gone(f));o.E=(o.E||[]).filter(e=>!es.has(key(...e)))}else o.F=o.F.filter((f,i)=>!sf.has(i));
+picked.clear();compact(o)}
+function merge(o){if(picked.size<2)return say('Select 2 or more vertices');const ids=[...picked],t=ids[0],to=i=>sel(i)?t:i;o.V[t]=mid(ids.map(i=>o.V[i]));o.F=o.F.map(f=>f.map(to).filter((v,i,a)=>v!=a[(i+1)%a.length])).filter(f=>new Set(f).size>2);o.E=(o.E||[]).map(e=>e.map(to)).filter(e=>e[0]!=e[1]);choose([t]);compact(o)}
+function split(o,cut,faceSel){const m={},P=(a,b)=>m[key(a,b)]??=o.V.push(mid([o.V[a],o.V[b]]))-1,nw=new Set,F=[];
+o.F.forEach((f,n)=>{const L=f.length,c=f.map((a,i)=>cut.has(key(a,f[(i+1)%L])));
+if(faceSel.has(n)&&c.every(x=>x)){const e=f.map((a,i)=>P(a,f[(i+1)%L]));if(L==3){f.forEach((a,i)=>F.push([a,e[i],e[(i+2)%3]]));F.push(e)}else{const z=o.V.push(mid(f.map(i=>o.V[i])))-1;f.forEach((a,i)=>F.push([a,e[i],z,e[(i+L-1)%L]]));nw.add(z)}e.forEach(i=>nw.add(i));return}
+const g=[];f.forEach((a,i)=>{g.push(a);if(c[i]){const p=P(a,f[(i+1)%L]);g.push(p);nw.add(p)}});
+if(L==4&&c.filter(x=>x).length==2&&(c[0]&&c[2]||c[1]&&c[3])){const i=g.indexOf(P(f[c[0]?0:1],f[c[0]?1:2])),h=[...g.slice(i),...g.slice(0,i)];F.push(h.slice(0,4),[h[3],h[4],h[5],h[0]])}else F.push(g)});
+o.E=(o.E||[]).flatMap(([a,b])=>{if(!cut.has(key(a,b)))return[[a,b]];const p=P(a,b);nw.add(p);return[[a,p],[p,b]]});o.F=F;choose(nw)}
+const subdiv=o=>{const c=selE(o);if(!c.length)return say('Select edges or faces');split(o,new Set(c.map(e=>key(e.a,e.b))),new Set(selF(o)))};
+function loopcut(o){const s=selE(o);if(s.length!=1)return say('Select one edge for loop cut');const es=edges(o),cut=new Set([key(s[0].a,s[0].b)]),q=[...cut];while(q.length){const k=q.pop();for(const n of es.get(k).f){const f=o.F[n];if(f.length!=4)continue;const i=f.findIndex((a,i)=>key(a,f[(i+1)%4])==k),j=key(f[(i+2)%4],f[(i+3)%4]);if(!cut.has(j)){cut.add(j);q.push(j)}}}split(o,cut,new Set)}
+function bevel(o,w=.2){const es=edges(o),B=new Set(selE(o).filter(e=>e.f.length==2).map(e=>key(e.a,e.b)));if(!B.size)return say('Select edges to bevel');
+const hit=new Set([...B].flatMap(k=>k.split('_').map(Number)));
+for(const e of es.values())if(e.f.length!=2&&(hit.has(e.a)||hit.has(e.b)))return say('Bevel cannot use open boundary edges yet');
+const V=o.V,m={},at=(k,p)=>m[k]??=V.push(p)-1,toward=(v,u)=>{const d=add3(V[u],V[v],-1),l=Math.hypot(...d)||1;return add3([0,0,0],d,Math.min(w,l*.45)/l)},slide=(v,u)=>at(v+'>'+u,add3(V[v],toward(v,u))),corner={};
+const F=o.F.map((f,n)=>f.flatMap((v,i)=>{if(!hit.has(v))return[v];const L=f.length,p=f[(i+L-1)%L],x=f[(i+1)%L],bp=B.has(key(p,v)),bn=B.has(key(v,x));
+const a=bp&&bn?at(n+':'+v,add3(add3(V[v],toward(v,p)),toward(v,x))):bp?slide(v,x):slide(v,p),b=bp||bn?a:slide(v,x);(corner[v]??=[]).push({n,p,x,a,b});return a==b?[a]:[a,b]}));
+const pt=(n,v,side)=>corner[v].find(c=>c.n==n)[side];
+for(const k of B){const e=es.get(k),has=n=>o.F[n].some((a,i)=>a==e.a&&o.F[n][(i+1)%o.F[n].length]==e.b),f=has(e.f[0])?e.f[0]:e.f[1],g=e.f[0]+e.f[1]-f;F.push([pt(f,e.b,'a'),pt(f,e.a,'b'),pt(g,e.a,'a'),pt(g,e.b,'b')])}
+for(const v in corner){const C=corner[v],ring=[];let c=C[0];for(let i=0;i<C.length&&c;i++){ring.push(c.b,c.a);c=C.find(d=>d.x==c.p)}const r=ring.filter((x,i)=>x!=ring[(i+1)%ring.length]);if(r.length>2)F.push(r)}
+o.F=F;choose(Object.values(m));compact(o)}
+const run=(fn,...a)=>{const o=M();if(!o||!S.edit)return;if(o.type=='Armature')return armOp(o,fn.name);if(!picked.size)return say('Nothing selected');const before=snap();fn(o,...a);if(snap()!=before){U.push(before);trim();R=[];o.edited=1}refresh()};
+const delMenu=()=>M()&&M().type=='Armature'?run(remove):setTimeout(()=>menu(['Delete Vertices','Delete Edges','Delete Faces'],60,90),0);
+const del0=del;del=()=>{if(S.edit)return delMenu();push();del0()};
+const add0=add;add=t=>{push();add0(t)};
+const act1=act;act=t=>{t=t.trim();const k={'Delete Vertices':'v','Delete Edges':'e','Delete Faces':'f'}[t];return k?run(remove,k):t=='Undo'?undo():t=='Redo'?redo():act1(t)};
+const bar=document.createElement('div');bar.style.cssText='position:absolute;top:4px;left:44px;right:4px;z-index:7;display:flex;gap:4px;overflow-x:auto';$('#vwrap').appendChild(bar);
+const B=[['Undo',undo],['Redo',redo],['Vert',()=>mode='v',1],['Edge',()=>mode='e',1],['Face',()=>mode='f',1],['Multi',()=>S.multi^=1,1],['Extrude',()=>run(extrude),1],['Loop Cut',()=>run(loopcut),1],['Bevel',()=>run(bevel),1],['Subdivide',()=>run(subdiv),1],['Merge',()=>run(merge),1],['Delete',delMenu,1]];
+B.forEach(([n,f,ed])=>{const b=document.createElement('button');b.textContent=n;b.ed=ed;b.style.cssText='flex:none;padding:8px 10px;border:0;border-radius:5px;color:#fff';b.onclick=()=>{f();picked.size};bar.appendChild(b)});
+const draw1=draw;draw=()=>{draw1();for(const b of bar.children){b.style.display=b.ed&&!S.edit?'none':'';b.style.background=b.textContent.toLowerCase()[0]==mode&&/Vert|Edge|Face/.test(b.textContent)||b.textContent=='Multi'&&S.multi?'#4772b3':'#444'}const o=M();if(!o||!S.edit||(window.BMGL&&BMGL.ok()&&o.type!='Armature'))return;const p=world(o).map(P);const path=a=>{cx.beginPath();a.forEach((i,k)=>p[i]&&cx[k?'lineTo':'moveTo'](...p[i].slice(0,2)))};selF(o).forEach(n=>{path(o.F[n]);cx.fillStyle='rgba(255,159,28,.3)';cx.fill()});cx.strokeStyle='#ff9f1c';cx.lineWidth=2;selE(o).forEach(e=>{path([e.a,e.b]);cx.stroke()})};
+const up1=cv.onpointerup,down1=cv.onpointerdown,move1=cv.onpointermove;let pre;
+cv.onpointerdown=e=>{pre=null;down1&&down1(e)};
+cv.onpointerup=e=>{if(drag&&drag.moved>=4&&pre&&pre!=snap()){U.push(pre);R=[]}pre=null;const o=M();if(mode=='v'||!S.edit||!o||!drag||drag.moved>=4)return up1(e);drag=null;const q=pos(e),p=world(o).map(P);let ids=null,best=1e9;
+if(mode=='e')for(const s of edges(o).values()){const a=p[s.a],b=p[s.b];if(!a||!b)continue;const dx=b[0]-a[0],dy=b[1]-a[1],t=Math.max(0,Math.min(1,((q[0]-a[0])*dx+(q[1]-a[1])*dy)/(dx*dx+dy*dy||1))),d=Math.hypot(q[0]-a[0]-t*dx,q[1]-a[1]-t*dy),z=d+(a[2]+b[2])*.01;if(d<18&&z<best){best=z;ids=[s.a,s.b]}}
+else for(const f of o.F){if(f.some(i=>!p[i]))continue;let inside=0;f.forEach((i,k)=>{const a=p[i],b=p[f[(k+1)%f.length]];if(a[1]>q[1]!=b[1]>q[1]&&q[0]<a[0]+(q[1]-a[1])/(b[1]-a[1])*(b[0]-a[0]))inside^=1});const z=f.reduce((s,i)=>s+p[i][2]/f.length,0);if(inside&&z<best){best=z;ids=f}}
+const multi=e.shiftKey||S.multi,was=ids&&ids.every(sel);if(!multi)picked.clear();if(ids)ids.forEach(i=>multi&&was?picked.delete(i):picked.add(i))};
+addEventListener('keydown',e=>{if(/INPUT|SELECT/.test(e.target.tagName))return;const k=e.key.toLowerCase(),c=e.ctrlKey||e.metaKey;let f=c&&k=='z'?(e.shiftKey?redo:undo):null;if(!f&&S.edit)f=c?{r:()=>run(loopcut),b:()=>run(bevel)}[k]:{1:()=>mode='v',2:()=>mode='e',3:()=>mode='f',e:()=>run(extrude),m:()=>run(merge),g:()=>S.tool='move',r:()=>S.tool='rotate',s:()=>S.tool='scale'}[k];if(f){e.preventDefault();e.stopImmediatePropagation();f()}},true);
+window.EM={delta:(n,ids,V)=>{U.push({n,ids,V,length:ids.length*40});trim();R=[]},detail:o=>{split(o,new Set([...edges(o).keys()]),new Set(o.F.map((_,i)=>i)));picked.clear();o.edited=1},push,run,extrude,bevel,loopcut,subdiv,merge,remove,undo,redo};
 })();
 </script>
-</body>
-</html>
+<script id="ai">
+(()=>{const store=(k,v)=>{try{return v===undefined?localStorage.getItem(k):localStorage.setItem(k,v)}catch(e){return null}};
+let code=store('bmcode');if(!code){code=[...crypto.getRandomValues(new Uint8Array(16))].map(x=>x.toString(16).padStart(2,'0')).join('');store('bmcode',code)}
+let on=0,url='';
+const el=(t,css,txt)=>{const e=document.createElement(t);e.style.cssText=css;if(txt)e.textContent=txt;return e};
+const fab=el('button','position:fixed;right:8px;bottom:34px;z-index:50;padding:10px 14px;border:0;border-radius:20px;background:#4772b3;color:#fff','AI'),box=el('div','position:fixed;left:8px;right:8px;bottom:80px;z-index:50;background:#303030;color:#eee;padding:10px;border-radius:8px;display:none');
+const inp=el('input','width:100%;box-sizing:border-box;padding:8px;margin:6px 0'),btn=el('button','padding:8px 12px','Connect'),st=el('div','margin:6px 0','Not connected'),link=el('textarea','width:100%;box-sizing:border-box;height:60px');
+inp.placeholder='https://your-server-address';inp.value=store('bmurl')||'https://cugjyktipajryjitcqte.supabase.co/functions/v1/mcp';link.readOnly=true;
+box.append(el('div','','Server address'),inp,btn,st,el('div','','MCP link for your AI (keep it private)'),link);document.body.append(box,fab);
+fab.onclick=()=>box.style.display=box.style.display=='none'?'block':'none';
+const show=()=>link.value=inp.value.trim()?inp.value.trim().replace(/\/+$/,'')+'/mcp/'+code:'';inp.oninput=show;show();
+const clean=s=>String(s||'').replace(/[^\w .-]/g,'').slice(0,40);
+const vec=v=>{if(!Array.isArray(v)||v.length!=3||!v.every(Number.isFinite))throw Error('Expected 3 numbers');return[...v]};
+const get=n=>{if(!Object.hasOwn(O,n))throw Error('No object named '+n);return O[n]};
+const place=(o,a)=>{const n={};for(const[k,f]of[['location','loc'],['rotation','rot'],['scale','sc']])if(a[k])n[f]=vec(a[k]);Object.assign(o,n)};
+const register=(n,o)=>{O[n]=o;S.vis[n]=S.rend[n]=1;S.sel=n;S.ex.Collection=1};
+const ids=(a,len)=>{if(!Array.isArray(a)||!a.every(i=>Number.isInteger(i)&&i>=0&&i<len))throw Error('Bad vertex index');return a};
+function call(tool,a){
+if(tool=='get_scene'){const out=Object.entries(O).map(([n,o])=>({name:n,type:o.type,location:o.loc,rotation:o.rot,scale:o.sc,vertexCount:o.V.length,faceCount:o.F.length,...(a.name==n?{vertices:o.V,faces:o.F}:{})}));return JSON.stringify(out)}
+if(tool=='undo'){EM.undo();return'Undone'}
+if(tool=='add_primitive'){if(!Object.hasOwn(PRIM,a.type))throw Error('Unknown type');const o=mk(a.type),n=unique(clean(a.name)||a.type);place(o,a);EM.push();register(n,o);return'Added '+n}
+if(tool=='create_mesh'){const V=a.vertices,F=a.faces;if(!Array.isArray(V)||!Array.isArray(F)||V.length>5000||F.length>5000)throw Error('Limit is 5000 vertices and faces');V.forEach(vec);F.forEach(f=>{ids(f,V.length);if(f.length<3||new Set(f).size!=f.length)throw Error('Each face needs 3 or more different vertices')});
+const n=unique(clean(a.name)||'Mesh');EM.push();register(n,{type:'Mesh',p:{},V,F,loc:[0,0,0],rot:[0,0,0],sc:[1,1,1],mods:[],keys:{},edited:1});return'Created '+n}
+const o=get(a.name);
+if(tool=='set_transform'){const t={...o};place(t,a);EM.push();Object.assign(o,t);return'Updated'}
+if(tool=='delete_object'){EM.push();delete O[a.name];delete S.vis[a.name];if(S.sel==a.name)S.sel='';return'Deleted'}
+if(tool=='edit_mesh'){const v=ids(a.vertices,o.V.length),fn={extrude:'extrude',bevel:'bevel',loopcut:'loopcut',subdivide:'subdiv',merge:'merge'}[a.operation];if(!fn)throw Error('Unknown operation');if(o.V.length>5000)throw Error('Mesh too large');
+S.sel=a.name;S.vis[a.name]=1;setEdit(1);picked.clear();v.forEach(i=>picked.add(i));const was=JSON.stringify([o.V,o.F,o.E]);EM.run(EM[fn]);if(JSON.stringify([o.V,o.F,o.E])==was)throw Error('Nothing changed. Check the selected vertices.');return'Done. '+o.V.length+' vertices, '+o.F.length+' faces'}
+throw Error('Unknown tool')}
+async function loop(my){const base=url+'/app/'+code;while(on==my){try{const r=await fetch(base+'/poll',{signal:AbortSignal.timeout(30000),cache:'no-store'});if(!r.ok)throw 0;const job=await r.json();if(on!=my)return;st.textContent='Connected';if(!job)continue;let out;
+try{out={id:job.id,text:call(job.tool,job.args)};refresh()}catch(e){out={id:job.id,text:e.message,error:1}}
+await fetch(base+'/result',{method:'POST',body:JSON.stringify(out)})}catch(e){if(on!=my)return;st.textContent='Cannot reach server, retrying';await new Promise(r=>setTimeout(r,3000))}}}
+let gen=0;btn.onclick=()=>{if(on){on=0;btn.textContent='Connect';st.textContent='Not connected';return}url=inp.value.trim().replace(/\/+$/,'');if(!/^https?:\/\//.test(url))return st.textContent='Enter an address starting with https://';store('bmurl',url);on=++gen;btn.textContent='Disconnect';st.textContent='Connecting (first reply can take 20 seconds)';fetch(url+'/app/'+code+'/result',{method:'POST',body:'{"id":0}'}).then(r=>{if(r.ok&&on)st.textContent='Connected'}).catch(()=>{});loop(on)};
+})();
+</script>
+<script id="file">
+(()=>{const el=(t,css,txt)=>{const e=document.createElement(t);e.style.cssText=css;if(txt)e.textContent=txt;return e};
+const box=el('div','position:fixed;left:8px;right:8px;top:60px;max-height:70%;overflow:auto;z-index:60;background:#303030;color:#eee;padding:10px;border-radius:8px;display:none');
+document.body.append(box);
+const btn=(t,f)=>{const b=el('button','display:block;width:100%;padding:10px;margin:4px 0',t);b.onclick=f;box.append(b)};
+const clean=s=>String(s||'').replace(/[^\w .-]/g,'').slice(0,40)||'Untitled';
+const saved=()=>{try{return JSON.parse(localStorage.getItem('bmfiles'))||{}}catch(e){return{}}};
+const project=()=>JSON.stringify({bm:1,O});
+const nums=a=>Array.isArray(a)&&a.length==3&&a.every(Number.isFinite);
+function load(text){const d=JSON.parse(text);if(!d||!d.O)throw Error('Not a BlenderMobile file');const n={};
+for(const[k,o]of Object.entries(d.O)){if(!Array.isArray(o.V)||!o.V.every(nums)||!Array.isArray(o.F)||!o.F.every(f=>f.every(i=>Number.isInteger(i)&&o.V[i]))||![o.loc,o.rot,o.sc].every(nums)||!/^\w+$/.test(o.type.replace(/ /g,'')))throw Error('File is damaged');n[clean(k)]=o}
+EM.push();setEdit(0);O=n;S.sel=Object.keys(n)[0]||'';picked.clear();for(const k in n)S.vis[k]=S.rend[k]=1;refresh()}
+function obj(){let out='# BlenderMobile\n',base=1;for(const[n,o]of Object.entries(O)){if(!o.F.length)continue;const w=world(o);out+='o '+n.replace(/ /g,'_')+'\n'+w.map(v=>'v '+v[0]+' '+v[2]+' '+(-v[1])).join('\n')+'\n'+o.F.map(f=>'f '+f.map(i=>i+base).join(' ')).join('\n')+'\n';base+=w.length}return out}
+function importOBJ(text,name){const all=[],F=[];for(const line of text.split(/\r?\n/)){const p=line.trim().split(/\s+/);if(p[0]=='v')all.push([+p[1],-p[3],+p[2]]);else if(p[0]=='f'){const f=p.slice(1).map(s=>{const i=parseInt(s);return i<0?all.length+i:i-1});if(f.length>2)F.push(f)}}
+if(!F.length||!all.every(nums)||!F.every(f=>f.every(i=>all[i])))throw Error('No usable mesh in this OBJ');if(all.length>20000)throw Error('Model too big (20,000 vertex limit)');
+const used=[...new Set(F.flat())],map=new Map(used.map((i,k)=>[i,k])),n=unique(clean(name));EM.push();O[n]={type:'Mesh',p:{},V:used.map(i=>all[i]),F:F.map(f=>f.map(i=>map.get(i))),loc:[0,0,0],rot:[0,0,0],sc:[1,1,1],mods:[],keys:{},edited:1};S.vis[n]=S.rend[n]=1;S.sel=n;refresh()}
+let reader;
+const engine=()=>reader||=new Promise((ok,no)=>{const sc=document.createElement('script');sc.src='assimpjs.js';sc.onload=async()=>{try{ok(await assimpjs({wasmBinary:await(await fetch('assimpjs.wasm')).arrayBuffer()}))}catch(e){no(e)}};sc.onerror=no;document.head.append(sc)}).catch(e=>{reader=null;throw e});
+async function importModel(files){const lib=await engine(),list=new lib.FileList();const main=files.find(f=>!/\.(bin|mtl|png|jpe?g)$/i.test(f.name))||files[0];
+for(const f of[main,...files.filter(f=>f!=main)])list.AddFile(f.name,new Uint8Array(await f.arrayBuffer()));
+const r=lib.ConvertFileList(list,'assjson');if(!r.IsSuccess()||!r.FileCount())throw Error('Could not read this model. Supported: FBX, OBJ, GLB/GLTF, STL, PLY, DAE, 3DS and more.');
+const d=JSON.parse(new TextDecoder().decode(r.GetFile(0).GetContent())),parts=[],zup=/\.(stl|blend)$/i.test(main.name);let total=0;
+const mul=(a,b)=>a.map((_,i)=>[0,1,2,3].reduce((s,k)=>s+a[(i>>2)*4+k]*b[k*4+i%4],0));
+(function walk(node,M){const T=mul(M,node.transformation);for(const mi of node.meshes||[]){const m=d.meshes[mi],V=[],seen=new Map,map=[];
+for(let i=0;i<m.vertices.length;i+=3){const[x,y,z]=m.vertices.slice(i,i+3),p=[0,1,2].map(r=>T[r*4]*x+T[r*4+1]*y+T[r*4+2]*z+T[r*4+3]),q=zup?p:[p[0],-p[2],p[1]],k=q.map(n=>n.toFixed(5)).join();if(!seen.has(k))seen.set(k,V.push(q)-1);map.push(seen.get(k))}
+const F=m.faces.map(f=>f.map(i=>map[i]).filter((v,i,a)=>a.indexOf(v)==i)).filter(f=>f.length>2);total+=V.length;if(F.length)parts.push({name:m.name||node.name,V,F})}
+(node.children||[]).forEach(c=>walk(c,T))})(d.rootnode,[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]);
+if(!parts.length)throw Error('No mesh found in this file');if(total>60000)throw Error('Model too big for the phone (60,000 vertex limit)');
+let max=0;parts.forEach(p=>p.V.forEach(v=>v.forEach(n=>max=Math.max(max,Math.abs(n)))));const k=max>20?4/max:1;
+EM.push();setEdit(0);for(const p of parts){const n=unique(clean(p.name||main.name.replace(/\.\w+$/,'')));O[n]={type:'Mesh',p:{},V:p.V.map(v=>v.map(x=>x*k)),F:p.F,loc:[0,0,0],rot:[0,0,0],sc:[1,1,1],mods:[],keys:{},edited:1};S.vis[n]=S.rend[n]=1;S.sel=n}picked.clear();refresh()}
+function pick(){const i=el('input','display:none');i.type='file';i.multiple=true;document.body.append(i);i.onchange=async()=>{const fs=[...i.files];i.remove();if(!fs.length)return;say('Loading…');try{if(/\.json$/i.test(fs[0].name))load(await fs[0].text());else await importModel(fs);say('Loaded '+clean(fs[0].name));box.style.display='none'}catch(e){alert(e.message||'Import failed')}};i.click()}
+async function download(name,data){const url=$('input[placeholder^=https]').value.trim().replace(/\/+$/,'');
+const r=await fetch(url+'/file',{method:'POST',body:JSON.stringify({name,data,old:localStorage.getItem('bmlast')})});if(!r.ok)throw Error();const{id}=await r.json();localStorage.setItem('bmlast',id);
+menuHome();const link=url+'/file/'+id;box.append(el('div','','Your file is ready.'));btn('Download '+name,()=>location.href=link);btn('Copy download link',()=>navigator.clipboard.writeText(link))}
+async function out(name,text){const file=new File([text],name,{type:'text/plain'});
+if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file]})}catch(e){}return}
+if(/Android/.test(navigator.userAgent)){try{say('Preparing file…');await download(name,text);return}catch(e){alert('Download server not reachable. Update index.ts in Supabase. You can copy the text instead.')}}
+menuHome();box.append(el('div','',"This device can't save a file from the app. Copy this text and save it as "+name));const t=el('textarea','width:100%;height:120px');t.value=text;box.append(t);btn('Copy',async()=>{try{await navigator.clipboard.writeText(text)}catch(e){t.select();document.execCommand('copy')}say('Copied')})}
+function menuHome(){box.textContent='';box.style.display='block';btn('Close',()=>box.style.display='none')}
+let current='';
+function save(as){const n=!as&&current||prompt('Project name',current||'My model');if(!n)return;const all=saved();all[clean(n)]=project();try{localStorage.setItem('bmfiles',JSON.stringify(all));current=clean(n);say('Saved '+current)}catch(e){alert('Storage is full')}}
+function open_(){menuHome();for(const[n,t]of Object.entries(saved()))btn('▸ '+n,()=>{try{load(t);current=n;box.style.display='none'}catch(e){alert(e.message)}});btn('From device file…',pick)}
+MENUS.File.splice(MENUS.File.indexOf('Quit'),0,'Import…','Export OBJ','Export Project');
+const prev=act,mine={'Open…':open_,'Save':()=>save(),'Save As…':()=>save(1),'Import…':pick,'Export OBJ':()=>out('model.obj',obj()),'Export Project':()=>out('project.json',project())};
+act=t=>{const k=t.trim();if(k=='New')current='';return Object.hasOwn(mine,k)?mine[k]():prev(t)};
+window.BMF={importModel,obj,importOBJ,load,project};
+})();
+</script>
+<script id="rig">
+(()=>{
+const isArm=o=>!!o&&o.type=='Armature';
+S.pose=0;S.bone=-1;
+/* quaternions [x,y,z,w] */
+const qm=(a,b)=>[a[3]*b[0]+a[0]*b[3]+a[1]*b[2]-a[2]*b[1],a[3]*b[1]-a[0]*b[2]+a[1]*b[3]+a[2]*b[0],a[3]*b[2]+a[0]*b[1]-a[1]*b[0]+a[2]*b[3],a[3]*b[3]-a[0]*b[0]-a[1]*b[1]-a[2]*b[2]];
+const qi=q=>[-q[0],-q[1],-q[2],q[3]],qn=q=>{const l=Math.hypot(...q)||1;return q.map(x=>x/l)};
+const qa=(ax,an)=>{const s=Math.sin(an/2);return[...nrm(ax).map(x=>x*s),Math.cos(an/2)]};
+const qv=(q,v)=>{const u=[q[0],q[1],q[2]],t=crs(u,v).map(x=>2*x),c=crs(u,t);return v.map((x,i)=>x+q[3]*t[i]+c[i])};
+const rest=()=>({q:[0,0,0,1],t:[0,0,0]});
+const toWorld=(T,v)=>rotv(v.map((x,i)=>x*T.sc[i]),T.rot).map((x,i)=>x+T.loc[i]);
+const toLocal=(T,v)=>rotv(v.map((x,i)=>x-T.loc[i]),T.rot,1).map((x,i)=>x/(T.sc[i]||1));
+const parentOf=(o,i)=>o.E.findIndex((e,j)=>j!=i&&e[1]==o.E[i][0]);
+/* per bone: q rotation and d offset so that posed = q*p + d (armature space) */
+function solve(o){const out=[],busy=new Set;const go=i=>{if(out[i])return out[i];const p=parentOf(o,i);busy.add(i);
+const P0=p>=0&&!busy.has(p)?go(p):{q:[0,0,0,1],d:[0,0,0]};busy.delete(i);const b=o.pose[i]||rest(),h=o.V[o.E[i][0]],r=qv(b.q,h),own=h.map((x,k)=>x-r[k]+b.t[k]),m=qv(P0.q,own);
+return out[i]={q:qn(qm(P0.q,b.q)),d:m.map((x,k)=>x+P0.d[k]),pq:P0.q}};o.E.forEach((_,i)=>go(i));return out}
+const apply=(m,p)=>qv(m.q,p).map((x,k)=>x+m.d[k]);
+const editing=o=>(S.edit||S.sculpt)&&cur()==o;
+function boneEnds(o){const M=editing(o)?null:solve(o);return o.E.map(([a,b],i)=>[o.V[a],o.V[b]].map(p=>toWorld(o,M?apply(M[i],p):p)))}
+/* ---------- skinning with automatic weights ---------- */
+const cache=new WeakMap;
+function segDist(p,a,b){const d=sub(b,a),t=Math.max(0,Math.min(1,dot(sub(p,a),d)/(dot(d,d)||1)));return Math.hypot(...sub(p,a.map((x,i)=>x+d[i]*t)))}
+const restWorld=world;
+function skin(o,out){const R=o.rig,A=R&&O[R.arm];if(!R)return false;if(!isArm(A)){delete o.rig;return false}
+if(editing(o)){cache.delete(o);return false}
+const n=o.V.length,key=JSON.stringify([A.V,A.E,R,o.loc,o.rot,o.sc,n,o.F.length]);let c=cache.get(o);
+if(!c||c.key!=key){const w=restWorld(o),p=new Float32Array(n*3),bi=new Uint16Array(n*4),bw=new Float32Array(n*4),m=A.E.length;
+const seg=A.E.map(([a,b])=>{const h=A.V[a],d=sub(A.V[b],h);return[h[0],h[1],h[2],d[0],d[1],d[2],dot(d,d)||1]}),dist=new Float64Array(m);
+for(let i=0;i<n;i++){const v=toLocal(R,w[i]);p.set(v,i*3);
+for(let j=0;j<m;j++){const g=seg[j],x=v[0]-g[0],y=v[1]-g[1],z=v[2]-g[2],t=Math.max(0,Math.min(1,(x*g[3]+y*g[4]+z*g[5])/g[6])),a=x-g[3]*t,b=y-g[4]*t,e=z-g[5]*t;dist[j]=Math.sqrt(a*a+b*b+e*e)+1e-4}
+let near=0,sum=0;for(let k=0;k<Math.min(4,m);k++){let q=0;for(let j=1;j<m;j++)if(dist[j]<dist[q])q=j;if(!k)near=dist[q];const r=(near/dist[q])**8;bi[i*4+k]=q;bw[i*4+k]=r;sum+=r;dist[q]=Infinity}
+for(let k=0;k<4;k++)bw[i*4+k]/=sum}
+cache.set(o,c={key,p,bi,bw})}
+const M=solve(A),T=M.map(b=>{const f=v=>toWorld(A,apply(b,v)),z=f([0,0,0]);return[...sub(f([1,0,0]),z),...sub(f([0,1,0]),z),...sub(f([0,0,1]),z),...z]}),{p,bi,bw}=c;
+for(let i=0;i<n;i++){const x=p[3*i],y=p[3*i+1],z=p[3*i+2];let a=0,b=0,d=0;for(let k=4*i;k<4*i+4;k++){const w=bw[k];if(!w)continue;const t=T[bi[k]];a+=w*(t[0]*x+t[3]*y+t[6]*z+t[9]);b+=w*(t[1]*x+t[4]*y+t[7]*z+t[10]);d+=w*(t[2]*x+t[5]*y+t[8]*z+t[11])}out[3*i]=a;out[3*i+1]=b;out[3*i+2]=d}return true}
+window.RIG={skin};
+world=o=>{if(!o.rig)return restWorld(o);const f=new Float32Array(o.V.length*3);return skin(o,f)?o.V.map((_,i)=>[f[3*i],f[3*i+1],f[3*i+2]]):restWorld(o)};
+/* ---------- drawing (bones show through meshes) ---------- */
+function drawBone([h,t],col){const d=sub(t,h),l=Math.hypot(...d)||1,n=nrm(d),r=nrm(crs(n,Math.abs(n[2])>.9?[1,0,0]:[0,0,1])),u=crs(n,r),w=l*.1;
+const ring=[[1,0],[0,1],[-1,0],[0,-1]].map(([a,b])=>h.map((x,i)=>x+d[i]*.15+(r[i]*a+u[i]*b)*w));
+ring.forEach((p,i)=>{line(h,p,col,1.5);line(p,t,col,1.5);line(p,ring[(i+1)%4],col,1.5)});
+for(const q of[h,t]){const s=P(q);if(s){cx.beginPath();cx.arc(s[0],s[1],3.5,0,7);cx.strokeStyle=col;cx.lineWidth=1.5;cx.stroke()}}}
+const bar=$('#vwrap').lastElementChild;
+const draw0=draw;draw=()=>{draw0();for(const[n,o]of Object.entries(O)){if(!isArm(o)||!S.vis[n])continue;const sel=S.sel==n;
+boneEnds(o).forEach((e,i)=>drawBone(e,sel&&S.pose?(i==S.bone?'#40e0ff':'#6aa0ff'):sel?(editing(o)?'#222':'#ff9f1c'):'#e8e8e8'))}
+const o=cur();if(isArm(o)&&S.edit){o.V.forEach((v,i)=>{const p=P(toWorld(o,v));if(p){cx.fillStyle=picked.has(i)?'#ff9f1c':'#000';cx.fillRect(p[0]-3.5,p[1]-3.5,7,7)}});
+for(const b of bar.children)if(/^(Vert|Edge|Face|Loop Cut|Bevel|Merge)$/.test(b.textContent))b.style.display='none'}};
+/* ---------- modes ---------- */
+const label=()=>$('#modeb').textContent=(S.edit?'Edit':S.pose?'Pose':'Object')+' Mode ▾';
+const mode0=$('#modeb').onclick;
+$('#modeb').onclick=()=>{const o=cur();if(!isArm(o)){S.pose=0;return mode0()}
+if(S.edit){setEdit(0);S.pose=1;S.bone=o.E.length-1;S.tool='rotate';$$('#tb .btn').forEach(b=>b.classList.toggle('on',b.dataset.t=='rotate'));say('Pose Mode: tap a bone, then drag to rotate it')}
+else if(S.pose){S.pose=0;say('Object Mode')}
+else{setEdit(1);picked.clear();picked.add(o.E[o.E.length-1][1]);say('Edit Mode: tap a joint, then Extrude')}label()};
+const refresh0=refresh;refresh=()=>{if(S.pose&&(!isArm(cur())||S.edit))S.pose=0;refresh0();label()};
+/* ---------- bone editing (Extrude / Subdivide / Delete) ---------- */
+const frames=o=>Object.values(o.pk||{});
+const insert=(o,i,e)=>{o.E.splice(i,0,e);o.pose.splice(i,0,rest());frames(o).forEach(f=>f.splice(i,0,rest()))};
+window.armOp=(o,op)=>{if(!picked.size)return say('Nothing selected');EM.push();
+if(op=='extrude'){let src=[...picked].filter(v=>!o.E.some(([a,b])=>a==v&&picked.has(b)));const made=[];
+for(const v of src){const e=o.E.find(e=>e[1]==v),f=o.E.find(e=>e[0]==v);const d=e?sub(o.V[v],o.V[e[0]]):f?sub(o.V[v],o.V[f[1]]):[0,0,1];const n=o.V.push(o.V[v].map((x,i)=>x+d[i]))-1;insert(o,o.E.length,[v,n]);made.push(n)}
+picked.clear();made.forEach(i=>picked.add(i));S.tool='move';$$('#tb .btn').forEach(b=>b.classList.toggle('on',b.dataset.t=='move'));say('New bone added')}
+else if(op=='subdiv'){let n=0;for(let i=o.E.length-1;i>=0;i--){const[a,b]=o.E[i];if(!picked.has(a)||!picked.has(b))continue;const m=o.V.push(o.V[a].map((x,k)=>(x+o.V[b][k])/2))-1;o.E[i]=[a,m];insert(o,i+1,[m,b]);picked.add(m);n++}if(!n)say('Tap a bone to select it, then Subdivide')}
+else if(op=='remove'){let kill=o.E.map(([a,b])=>picked.has(a)&&picked.has(b));if(!kill.includes(true))kill=o.E.map(e=>picked.has(e[1]));
+if(!kill.includes(true))return say('Select a bone or its tip');if(!kill.includes(false))return say('To delete the whole armature, leave Edit Mode first');
+for(let i=kill.length-1;i>=0;i--)if(kill[i]){o.E.splice(i,1);o.pose.splice(i,1);frames(o).forEach(f=>f.splice(i,1))}
+const used=[...new Set(o.E.flat())].sort((a,b)=>a-b);o.V=used.map(i=>o.V[i]);o.E=o.E.map(e=>e.map(i=>used.indexOf(i)));picked.clear()}
+else return say('Not used for bones');refresh()};
+/* ---------- touch: select and pose ---------- */
+function hitBone(o,q){let best=-1,m=16;boneEnds(o).forEach((e,i)=>{const a=P(e[0]),b=P(e[1]);if(!a||!b)return;const dx=b[0]-a[0],dy=b[1]-a[1],t=Math.max(0,Math.min(1,((q[0]-a[0])*dx+(q[1]-a[1])*dy)/(dx*dx+dy*dy||1))),d=Math.hypot(q[0]-a[0]-t*dx,q[1]-a[1]-t*dy);if(d<m){m=d;best=i}});return best}
+const up0=cv.onpointerup,move0=cv.onpointermove;
+cv.onpointerup=e=>{const o=cur();if(!drag||drag.moved>=4)return up0(e);const q=pos(e);
+if(S.edit){if(!isArm(o))return up0(e);drag=null;let ids=[],m=18;o.V.forEach((v,i)=>{const p=P(toWorld(o,v));if(p){const d=Math.hypot(p[0]-q[0],p[1]-q[1]);if(d<m){m=d;ids=[i]}}});
+if(!ids.length){const i=hitBone(o,q);if(i>=0)ids=[...o.E[i]]}const multi=e.shiftKey||S.multi,was=ids.length&&ids.every(i=>picked.has(i));if(!multi)picked.clear();ids.forEach(i=>multi&&was?picked.delete(i):picked.add(i));return}
+if(S.pose){drag=null;S.bone=hitBone(o,q);return}
+const n=Object.keys(O).find(n=>isArm(O[n])&&S.vis[n]&&hitBone(O[n],q)>=0);if(n){drag=null;S.sel=n;return refresh()}up0(e)};
+cv.onpointermove=e=>{const o=cur();if(!drag||!S.pose||!isArm(o)||S.pan||e.shiftKey||S.bone<0||!o.E[S.bone]||!['move','rotate','scale','xform'].includes(S.tool))return move0(e);
+const[x,y]=pos(e),px=drag.x,py=drag.y;drag.x=x;drag.y=y;drag.moved+=Math.abs(x-px)+Math.abs(y-py);if(drag.moved<4)return;
+if(S.tool=='scale')return say('Use Rotate or Move to pose bones');
+if(!drag.saved){drag.saved=1;EM.push()}const m=solve(o)[S.bone],frame=qm(qa([0,0,1],o.rot[2]*Math.PI/180),qm(qa([0,1,0],o.rot[1]*Math.PI/180),qa([1,0,0],o.rot[0]*Math.PI/180))),par=qm(frame,m.pq),b=o.pose[S.bone];
+if(S.tool=='move'){const k=S.dist/(H*1.25),d=B.r.map((r,i)=>(r*(x-px)-B.u[i]*(y-py))*k),l=qv(qi(par),d);b.t=b.t.map((v,i)=>v+l[i]/(o.sc[i]||1))}
+else{const h=P(boneEnds(o)[S.bone][0]);if(!h)return;let a=Math.atan2(h[1]-y,x-h[0])-Math.atan2(h[1]-py,px-h[0]);a=Math.atan2(Math.sin(a),Math.cos(a));b.q=qn(qm(qm(qm(qi(par),qa(B.f.map(v=>-v),a)),par),b.q))}};
+/* ---------- add, parent, keyframes ---------- */
+function addArm(){const m=cur();let h=[0,0,0],t=[0,0,1];
+if(m&&!isArm(m)){const w=restWorld(m),lo=[0,1,2].map(i=>Math.min(...w.map(v=>v[i]))),hi=[0,1,2].map(i=>Math.max(...w.map(v=>v[i])));if(w.length){h=[(lo[0]+hi[0])/2,(lo[1]+hi[1])/2,lo[2]];t=[h[0],h[1],lo[2]+Math.max(.2,(hi[2]-lo[2])/2)]}}
+EM.push();setEdit(0);const n=unique('Armature');O[n]={type:'Armature',p:{},V:[h,t],F:[],E:[[0,1]],pose:[rest()],pk:{},loc:[0,0,0],rot:[0,0,0],sc:[1,1,1],mods:[],keys:{},edited:1};S.vis[n]=S.rend[n]=1;S.sel=n;S.ex.Collection=1;last=null;S.pose=0;refresh();say('Armature added. Tap the mode button to edit its bones')}
+function bind(mesh,arm){EM.push();const A=O[arm],M=O[mesh];M.rig={arm,loc:[...A.loc],rot:[...A.rot],sc:[...A.sc]};refresh();say(mesh+' is now rigged to '+arm)}
+const choose=(list,f)=>{if(list.length==1)return f(list[0]);setTimeout(()=>{menu(list,60,60);dd.onclick=e=>{const t=e.target.textContent;closeDD();if(list.includes(t))f(t)}},0)};
+function parent(){const o=cur();if(!o||S.edit)return say('Select a mesh or armature in Object Mode');const want=Object.keys(O).filter(n=>isArm(O[n])!=isArm(o));
+if(!want.length)return say(isArm(o)?'Add a mesh first':'Add an armature first');const me=S.sel;choose(want,n=>isArm(o)?bind(n,me):bind(me,n))}
+function unparent(){const o=cur();if(!o)return say('Nothing selected');const list=isArm(o)?Object.values(O).filter(m=>m.rig&&m.rig.arm==S.sel):o.rig?[o]:[];if(!list.length)return say('Nothing is rigged here');EM.push();list.forEach(m=>delete m.rig);say('Parent cleared')}
+function clearPose(){const o=cur();if(!isArm(o))return say('Select an armature');EM.push();o.pose=o.E.map(rest);say('Pose cleared')}
+MENUS.Add.splice(1,0,'Armature');MENUS.Object.splice(0,0,'Set Parent (Auto Weights)','Clear Parent','Clear Pose');
+const act0=act;act=t=>{const k=t.trim(),o=cur(),M={'Armature':addArm,'Set Parent (Auto Weights)':parent,'Clear Parent':unparent,'Clear Pose':clearPose};
+if(Object.hasOwn(M,k))return M[k]();if(k=='Delete Keys'&&isArm(o))o.pk={};return act0(t)};
+const key0=key;key=()=>{const o=cur();key0();if(isArm(o))(o.pk??={})[S.frame]=structuredClone(o.pose)};
+const anim0=evalAnim;evalAnim=()=>{anim0();for(const o of Object.values(O)){if(!isArm(o))continue;const ks=Object.keys(o.pk||{}).map(Number).sort((a,b)=>a-b);if(!ks.length)continue;
+const a=[...ks].reverse().find(k=>k<=S.frame)??ks[0],b=ks.find(k=>k>=S.frame)??a,t=a==b?0:(S.frame-a)/(b-a);
+o.pose=o.E.map((_,i)=>{const A=o.pk[a][i]||rest(),C=o.pk[b][i]||rest(),s=A.q.reduce((n,v,j)=>n+v*C.q[j],0)<0?-1:1;return{q:qn(A.q.map((v,j)=>v+(s*C.q[j]-v)*t)),t:A.t.map((v,j)=>v+(C.t[j]-v)*t)}})}};
+const keying=$$('#tl .hd .btn').find(b=>b.textContent.startsWith('Keying'));
+keying.onclick=()=>{const r=keying.getBoundingClientRect();setTimeout(()=>menu(['Insert Keyframe','Delete Keys'],r.left/UIS,r.top/UIS-60),0)};
+refresh();
+})();
+</script>
+<script id="gpu">
+(()=>{
+const glc=document.createElement('canvas');let gl,pm,lost=0,topoV=1,geoV=1,selV=1;
+const cache=new WeakMap;
+function program(vs,fs){const p=gl.createProgram();for(const[t,src]of[[gl.VERTEX_SHADER,vs],[gl.FRAGMENT_SHADER,fs]]){const s=gl.createShader(t);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));gl.attachShader(p,s)}gl.bindAttribLocation(p,0,'a');gl.bindAttribLocation(p,1,'s');gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error('link');
+const u={};for(const n of['E','R','U','F','K','O','Z','C','C2','M','BIAS','PS'])u[n]=gl.getUniformLocation(p,n);return{p,u}}
+function init(){gl=glc.getContext('webgl',{antialias:true,alpha:true,premultipliedAlpha:true,powerPreference:'high-performance'});
+if(!gl||!gl.getExtension('OES_element_index_uint')||!gl.getExtension('OES_standard_derivatives'))return gl=null;
+const hp=gl.getShaderPrecisionFormat(gl.FRAGMENT_SHADER,gl.HIGH_FLOAT).precision?'highp':'mediump';
+pm=program(`attribute vec3 a;attribute float s;uniform vec3 E,R,U,F;uniform vec2 K;uniform float O,BIAS,PS;varying vec3 w;varying float vs;
+void main(){vec3 q=a-E;float z=dot(q,F);w=a;vs=s;gl_PointSize=PS;
+if(O>0.5)gl_Position=vec4(dot(q,R)*K.x,dot(q,U)*K.y,z/500.0-BIAS,1.0);
+else gl_Position=vec4(dot(q,R)*K.x,dot(q,U)*K.y,z*1.0004-0.20004-BIAS*z,z);}`,
+`#extension GL_OES_standard_derivatives : enable
+precision ${hp} float;uniform vec3 E;uniform vec4 C,C2;uniform float M;varying vec3 w;varying float vs;
+void main(){if(M>0.5&&M<1.5){vec3 N=normalize(cross(dFdx(w),dFdy(w)));if(dot(N,E-w)<0.0)N=-N;float g=(70.0+95.0*max(0.0,dot(N,normalize(vec3(.4,.3,.85)))))/255.0;gl_FragColor=vec4(g,g,g+0.008,1.0);}
+else{vec4 c=vs>0.5?C2:C;gl_FragColor=vec4(c.rgb*c.a,c.a);}}`);return gl}
+try{init()}catch(e){gl=null}
+glc.addEventListener('webglcontextlost',e=>{e.preventDefault();lost=1});
+glc.addEventListener('webglcontextrestored',()=>{lost=0;try{init()}catch(e){gl=null}topoV++;wake()});
+/* world-space positions as a flat array */
+function positions(o,out){const n=o.V.length;if(!out||out.length!=n*3)out=new Float32Array(n*3);
+if(o.rig){if(window.RIG&&RIG.skin(o,out))return out}
+const X=rotv([o.sc[0],0,0],o.rot),Y=rotv([0,o.sc[1],0],o.rot),Z=rotv([0,0,o.sc[2]],o.rot),L=o.loc,V=o.V;
+for(let i=0,j=0;i<n;i++,j+=3){const v=V[i],x=v[0],y=v[1],z=v[2];out[j]=X[0]*x+Y[0]*y+Z[0]*z+L[0];out[j+1]=X[1]*x+Y[1]*y+Z[1]*z+L[1];out[j+2]=X[2]*x+Y[2]*y+Z[2]*z+L[2]}return out}
+const poseKey=o=>{const A=o.rig&&O[o.rig.arm];return A?JSON.stringify([A.pose,A.loc,A.rot,A.sc,A.E,o.rig,(S.edit||S.sculpt)&&cur()==o]):''};
+function upload(buf,data,target,usage){gl.bindBuffer(target,buf);gl.bufferData(target,data,usage)}
+function sync(o){let c=cache.get(o);if(!c||c.gl!=gl)cache.set(o,c={gl,vb:gl.createBuffer(),ib:gl.createBuffer(),lb:gl.createBuffer(),sb:gl.createBuffer(),fb:gl.createBuffer(),eb:gl.createBuffer()});
+if(c.topo!=topoV||c.n!=o.V.length||c.F!=o.F||c.E!=o.E){const n=o.V.length;let nt=0;for(const f of o.F)nt+=Math.max(0,f.length-2);
+const tri=new Uint32Array(nt*3),seen=new Set,ln=[];let k=0;const edge=(a,b)=>{const key=a<b?a*n+b:b*n+a;if(!seen.has(key)){seen.add(key);ln.push(a,b)}};
+for(const f of o.F){const L=f.length;for(let i=1;i<L-1;i++){tri[k++]=f[0];tri[k++]=f[i];tri[k++]=f[i+1]}for(let i=0;i<L;i++)edge(f[i],f[(i+1)%L])}
+for(const e of o.E||[])edge(e[0],e[1]);
+upload(c.ib,tri,gl.ELEMENT_ARRAY_BUFFER,gl.STATIC_DRAW);upload(c.lb,new Uint32Array(ln),gl.ELEMENT_ARRAY_BUFFER,gl.STATIC_DRAW);
+Object.assign(c,{topo:topoV,n,F:o.F,E:o.E,nt:nt*3,nl:ln.length,lines:ln,geo:'',sel:''})}
+const key=geoV+'|'+o.loc+'|'+o.rot+'|'+o.sc+'|'+poseKey(o);
+if(c.geo!=key){c.geo=key;c.pos=positions(o,c.pos);bounds(c);upload(c.vb,c.pos,gl.ARRAY_BUFFER,gl.DYNAMIC_DRAW)}return c}
+function bounds(c){const p=c.pos,lo=[Infinity,Infinity,Infinity],hi=[-Infinity,-Infinity,-Infinity];for(let i=0;i<p.length;i+=3)for(let k=0;k<3;k++){const v=p[i+k];if(v<lo[k])lo[k]=v;if(v>hi[k])hi[k]=v}c.cen=lo.map((v,k)=>(v+hi[k])/2);c.rad=Math.hypot(...hi.map((v,k)=>v-lo[k]))/2||0}
+/* 1 = edges are far enough apart on screen to draw normally, 0 = packed solid */
+function spacing(c,s){if(c.nl<=4000)return 1;const px=S.ortho?c.rad*s:c.rad*s/Math.max(.1,Math.hypot(...sub(c.cen,B.eye)));return Math.min(1,Math.max(0,(2*px/Math.sqrt(c.nl/4)-2)/8))}
+function selection(o,c){if(c.sel==selV)return;c.sel=selV;const s=new Uint8Array(c.n);for(const i of picked)if(i<c.n)s[i]=1;upload(c.sb,s,gl.ARRAY_BUFFER,gl.DYNAMIC_DRAW);
+const t=[],l=[];for(const f of o.F){let all=1;for(const i of f)if(!s[i]){all=0;break}if(all)for(let i=1;i<f.length-1;i++)t.push(f[0],f[i],f[i+1])}
+for(let i=0;i<c.lines.length;i+=2)if(s[c.lines[i]]&&s[c.lines[i+1]])l.push(c.lines[i],c.lines[i+1]);
+upload(c.fb,new Uint32Array(t),gl.ELEMENT_ARRAY_BUFFER,gl.DYNAMIC_DRAW);upload(c.eb,new Uint32Array(l),gl.ELEMENT_ARRAY_BUFFER,gl.DYNAMIC_DRAW);c.ns=t.length;c.ne=l.length}
+function elements(buf,n,mode){if(!n)return;gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,buf);gl.drawElements(mode,n,gl.UNSIGNED_INT,0)}
+function draw(){if(glc.width!=cv.width||glc.height!=cv.height){glc.width=cv.width;glc.height=cv.height}
+gl.viewport(0,0,glc.width,glc.height);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.useProgram(pm.p);const u=pm.u;
+gl.uniform3fv(u.E,B.eye);gl.uniform3fv(u.R,B.r);gl.uniform3fv(u.U,B.u);gl.uniform3fv(u.F,B.f);
+const s=S.ortho?H/(S.dist*.62):B.fl;gl.uniform2f(u.K,2*s/W,2*s/H);gl.uniform1f(u.O,S.ortho?1:0);
+gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.enableVertexAttribArray(0);
+const list=[];for(const[n,o]of Object.entries(O)){if(!S.vis[n]||o.type=='Armature')continue;const c=sync(o);const a=n==S.sel||!!window.GRP?.has(n),wm=!(S.sculpt&&a)&&(S.wire||o.mods.some(m=>m.k=='wire'&&m.on));list.push({o,c,a,wm})}
+const attr=c=>{gl.bindBuffer(gl.ARRAY_BUFFER,c.vb);gl.vertexAttribPointer(0,3,gl.FLOAT,false,0,0)};
+const color=(r,g,b,a,mode)=>{gl.uniform4f(u.C,r,g,b,a);gl.uniform4f(u.C2,r,g,b,a);gl.uniform1f(u.M,mode||0)};
+gl.disableVertexAttribArray(1);gl.vertexAttrib1f(1,0);
+gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(1,1);gl.uniform1f(u.BIAS,0);
+for(const{c,wm}of list){if(wm)continue;attr(c);color(0,0,0,1,1);elements(c.ib,c.nt,gl.TRIANGLES)}
+gl.disable(gl.POLYGON_OFFSET_FILL);
+for(const{o,c,a,wm}of list){attr(c);const k=spacing(c,s),fade=(v,min)=>Math.max(min,v*k),edit=S.edit&&a;
+if(wm)gl.disable(gl.DEPTH_TEST);else gl.enable(gl.DEPTH_TEST);
+if(edit)color(.07,.07,.07,fade(1,.05));else if(a)color(1,.62,.11,fade(1,wm?.3:.1));else if(wm||!o.F.length)color(.8,.8,.8,fade(1,.25));else color(0,0,0,fade(.2,.02));
+if(!(S.sculpt&&a))elements(c.lb,c.nl,gl.LINES);
+if(edit){selection(o,c);gl.depthMask(false);gl.uniform1f(u.BIAS,.0004);color(1,.62,.11,.3);elements(c.fb,c.ns,gl.TRIANGLES);color(1,.62,.11,fade(1,.05));elements(c.eb,c.ne,gl.LINES);
+gl.enableVertexAttribArray(1);gl.bindBuffer(gl.ARRAY_BUFFER,c.sb);gl.vertexAttribPointer(1,1,gl.UNSIGNED_BYTE,false,0,0);
+gl.uniform4f(u.C,0,0,0,k>.25?1:0);gl.uniform4f(u.C2,1,.62,.11,k>.25||picked.size<2000?1:0);gl.uniform1f(u.BIAS,.001);gl.uniform1f(u.PS,(k<1?3:5)*PX());gl.drawArrays(gl.POINTS,0,c.n);
+gl.disableVertexAttribArray(1);gl.uniform1f(u.BIAS,0);gl.depthMask(true)}}
+cx.save();cx.setTransform(1,0,0,1,0,0);cx.drawImage(glc,0,0);cx.restore()}
+/* tap picking, done only when tapped */
+function pick(x,y){let best=null,bz=Infinity;for(const[n,o]of Object.entries(O)){if(!S.vis[n]||o.type=='Armature')continue;const w=positions(o),m=o.V.length,p=new Float32Array(m*3);
+for(let i=0;i<m;i++){const q=P([w[3*i],w[3*i+1],w[3*i+2]]);if(q){p[3*i]=q[0];p[3*i+1]=q[1];p[3*i+2]=q[2]}else p[3*i]=NaN}
+if(!o.F.length){for(let i=0;i<m;i++)if(Math.hypot(p[3*i]-x,p[3*i+1]-y)<12&&p[3*i+2]<bz){bz=p[3*i+2];best=n}continue}
+for(const f of o.F){const a=3*f[0];for(let k=1;k<f.length-1;k++){const b=3*f[k],c=3*f[k+1],d=(p[b+1]-p[c+1])*(p[a]-p[c])+(p[c]-p[b])*(p[a+1]-p[c+1]);
+const l1=((p[b+1]-p[c+1])*(x-p[c])+(p[c]-p[b])*(y-p[c+1]))/d,l2=((p[c+1]-p[a+1])*(x-p[c])+(p[a]-p[c])*(y-p[c+1]))/d,l3=1-l1-l2;
+if(l1>=0&&l2>=0&&l3>=0){const z=l1*p[a+2]+l2*p[b+2]+l3*p[c+2];if(z<bz){bz=z;best=n}}}}}return best?{n:best}:null}
+for(const k of['add','delete','clear']){const f=picked[k];picked[k]=function(v){selV++;return f.call(this,v)}}
+const stat0=stat;stat=()=>{topoV++;geoV++;selV++;stat0();wake()};
+window.BMGL={ok:()=>!!gl&&!lost,draw,pick,moved:()=>{geoV++},positions};
+stat();
+})();
+</script>
+<script id="sculpt">
+(()=>{
+document.head.insertAdjacentHTML('beforeend','<style>body.sculpting #tl{display:none}body.sculpting.narrow #out{display:none}body.sculpting.narrow #right{height:34%}body.sculpting.narrow #props{border-left:0;min-width:0}body.sculpting.compact #pc .fr>label{width:52px}body.sculpting.compact #pc .ck{margin-left:4px}</style>');
+S.sculpt=0;let owner='',brush='draw',prevTab='object',stroke=null,hover=null;
+const C={radius:60,strength:.5,mirror:0,invert:0};
+try{Object.assign(C,JSON.parse(localStorage.getItem('bmsculpt')))}catch(e){}
+const keep=()=>{try{localStorage.setItem('bmsculpt',JSON.stringify(C))}catch(e){}};
+const BR=[['orbit','⟲','Orbit view'],['draw','◓','Draw'],['clay','▤','Clay'],['inflate','◉','Inflate'],['smooth','≈','Smooth'],['grab','✋','Grab'],['pinch','✳','Pinch'],['flatten','▬','Flatten'],['invert','±','Invert (push in)']];
+const btns=$$('#tb .btn'),plain=btns.map(b=>[b.textContent,b.title,b.classList.contains('on')]);
+const paint=()=>btns.forEach((b,i)=>{const[k]=BR[i];b.classList.toggle('on',k=='invert'?!!C.invert:k==brush)});
+$('#tb').addEventListener('click',e=>{if(!S.sculpt)return;const b=e.target.closest('.btn');if(!b)return;e.stopPropagation();const[k,,name]=BR[btns.indexOf(b)];if(k=='invert'){C.invert^=1;keep();say(C.invert?'Brush pushes in':'Brush pulls out')}else{brush=k;say(name+' brush')}paint();props()},true);
+function enter(){const o=cur();if(!o||o.type=='Armature'){say('Select a mesh to sculpt');return}
+if(S.edit)setEdit(0);S.pose=0;owner=S.sel;S.sculpt=1;S.tool='select';S.pan=0;$('#np').classList.remove('on');if(S.tab!='tool')prevTab=S.tab;S.tab='tool';document.body.classList.add('sculpting');
+btns.forEach((b,i)=>{b.textContent=BR[i][1];b.title=BR[i][2]});brush=brush=='orbit'?'draw':brush;paint();
+let msg='Sculpt Mode: drag on the model to sculpt, drag beside it to rotate the view';
+if(o.V.length<500&&o.F.length){EM.push();while(o.V.length<1500)EM.detail(o);msg='Detail added for sculpting (Undo reverts it)'}refresh();say(msg)}
+function leave(){if(!S.sculpt)return;S.sculpt=0;document.body.classList.remove('sculpting');stroke=null;S.tool='select';btns.forEach((b,i)=>{b.textContent=plain[i][0];b.title=plain[i][1];b.classList.toggle('on',i==0)});if(S.tab=='tool')S.tab=prevTab;refresh()}
+const mode0=$('#modeb').onclick;
+$('#modeb').onclick=()=>{const o=cur();if(S.sculpt){leave();say('Object Mode');return}if(o&&o.type!='Armature'&&S.edit){setEdit(0);return enter()}mode0()};
+$$('.ws').forEach(w=>w.addEventListener('click',()=>{if(S.ws=='Sculpting'){if(!S.sculpt)enter()}else leave();if(S.sculpt)$('#modeb').textContent='Sculpt Mode ▾'}));
+const refresh0=refresh;refresh=()=>{if(S.sculpt&&(S.edit||S.sel!=owner||!cur())){S.sculpt=0;document.body.classList.remove('sculpting');stroke=null;btns.forEach((b,i)=>{b.textContent=plain[i][0];b.title=plain[i][1];b.classList.toggle('on',i==0)});S.tool='select';if(S.tab=='tool')S.tab=prevTab}refresh0();if(S.sculpt)$('#modeb').textContent='Sculpt Mode ▾'};
+/* brush settings live in the Tool tab */
+const props0=props;props=()=>{props0();if(!S.sculpt||S.tab!='tool')return;const o=cur();
+const row=(l,k,min,max,v,txt)=>`<div class="fr"><label>${l}</label><div class="v"><input type="range" data-sc="${k}" min="${min}" max="${max}" value="${v}" style="flex:1;min-width:0"></div><b style="width:30px">${txt}</b></div>`;
+$('#pc').innerHTML=`<div class="bc"><span>${S.sel}</span><span>›</span><span>Brush: ${BR.find(b=>b[0]==brush)[2]}</span></div><div class="pn"><div class="ph">Brush</div><div class="pb">${row('Radius','radius',10,200,C.radius,C.radius)}${row('Strength','strength',5,100,C.strength*100,Math.round(C.strength*100))}
+<label class="ck" style="margin-left:4px;min-height:28px"><input type="checkbox" data-sc="mirror" ${C.mirror?'checked':''}>Mirror X</label><div class="two"><div class="btn" data-sc="detail" style="padding:7px">Add Detail · ${o?o.V.length:0}</div></div></div></div>`};
+$('#pc').addEventListener('input',e=>{const k=e.target.dataset.sc;if(!k)return;if(k=='mirror')C.mirror=e.target.checked?1:0;else{C[k]=k=='strength'?e.target.value/100:+e.target.value;e.target.closest('.fr').querySelector('b').textContent=e.target.value}keep();wake()});
+$('#pc').addEventListener('click',e=>{if(e.target.dataset.sc!='detail')return;const o=cur();if(!o||!o.F.length)return;if(o.F.length*4>210000)return say('Already very detailed');EM.push();EM.detail(o);refresh();say(o.V.length+' points')});
+/* ---------- geometry helpers ---------- */
+const adj=new WeakMap;
+function topology(o){let a=adj.get(o.F);if(a&&a.n==o.V.length&&a.m==o.F.length)return a;const n=o.V.length,f=Array.from({length:n},()=>[]),v=Array.from({length:n},()=>[]);
+o.F.forEach((face,k)=>face.forEach((i,j)=>{f[i].push(k);const b=face[(j+1)%face.length];if(!v[i].includes(b))v[i].push(b);if(!v[b].includes(i))v[b].push(i)}));a={n,m:o.F.length,f,v};adj.set(o.F,a);return a}
+function normal(s,i){let x=0,y=0,z=0;const w=s.w;for(const k of s.top.f[i]){const f=s.o.F[k];for(let j=0;j<f.length;j++){const a=3*f[j],b=3*f[(j+1)%f.length];x+=(w[a+1]-w[b+1])*(w[a+2]+w[b+2]);y+=(w[a+2]-w[b+2])*(w[a]+w[b]);z+=(w[a]-w[b])*(w[a+1]+w[b+1])}}const l=Math.hypot(x,y,z)||1;return[x/l,y/l,z/l]}
+function ray(x,y){if(S.ortho){const k=H/(S.dist*.62);return{o:B.eye.map((v,i)=>v+B.r[i]*(x-W/2)/k-B.u[i]*(y-H/2)/k),d:B.f}}return{o:B.eye,d:nrm(B.f.map((v,i)=>v+B.r[i]*(x-W/2)/B.fl-B.u[i]*(y-H/2)/B.fl))}}
+function cast(o,w,{o:O0,d}){let best=Infinity;const[ox,oy,oz]=O0,[dx,dy,dz]=d;for(const f of o.F){const a=3*f[0],ax=w[a],ay=w[a+1],az=w[a+2];for(let k=1;k<f.length-1;k++){const b=3*f[k],c=3*f[k+1];
+const e1x=w[b]-ax,e1y=w[b+1]-ay,e1z=w[b+2]-az,e2x=w[c]-ax,e2y=w[c+1]-ay,e2z=w[c+2]-az,px=dy*e2z-dz*e2y,py=dz*e2x-dx*e2z,pz=dx*e2y-dy*e2x,det=e1x*px+e1y*py+e1z*pz;if(det>-1e-12&&det<1e-12)continue;
+const tx=ox-ax,ty=oy-ay,tz=oz-az,u=(tx*px+ty*py+tz*pz)/det;if(u<0||u>1)continue;const qx=ty*e1z-tz*e1y,qy=tz*e1x-tx*e1z,qz=tx*e1y-ty*e1x,v=(dx*qx+dy*qy+dz*qz)/det;if(v<0||u+v>1)continue;
+const t=(e2x*qx+e2y*qy+e2z*qz)/det;if(t>0&&t<best)best=t}}return best<Infinity?O0.map((v,i)=>v+d[i]*best):null}
+const worldRadius=p=>S.ortho?C.radius/(H/(S.dist*.62)):C.radius*Math.max(.1,dot(sub(p,B.eye),B.f))/B.fl;
+function within(s,c,R){const w=s.w,out=[],R2=R*R;for(let i=0,j=0;j<w.length;i++,j+=3){const x=w[j]-c[0],y=w[j+1]-c[1],z=w[j+2]-c[2],d=x*x+y*y+z*z;if(d<R2){const q=1-d/R2;out.push([i,q*q])}}return out}
+const at=(s,i)=>[s.w[3*i],s.w[3*i+1],s.w[3*i+2]];
+function set(s,i,p){const o=s.o;if(!s.before.has(i))s.before.set(i,o.V[i]);s.w[3*i]=p[0];s.w[3*i+1]=p[1];s.w[3*i+2]=p[2];o.V[i]=rotv(p.map((v,k)=>v-o.loc[k]),o.rot,1).map((v,k)=>v/(o.sc[k]||1))}
+const mirrorP=(o,p)=>{const l=rotv(p.map((v,k)=>v-o.loc[k]),o.rot,1);l[0]=-l[0];return rotv(l,o.rot).map((v,k)=>v+o.loc[k])};
+/* one brush stamp centred on a surface point */
+function dab(s,c,R,eye){const list=within(s,c,R);if(!list.length)return;const k=C.strength,sg=C.invert?-1:1;
+if(brush=='smooth'){const next=list.map(([i,f])=>{const n=s.top.v[i];if(!n.length)return null;const a=[0,0,0];for(const j of n){a[0]+=s.w[3*j]/n.length;a[1]+=s.w[3*j+1]/n.length;a[2]+=s.w[3*j+2]/n.length}const p=at(s,i);return[i,p.map((v,m)=>v+(a[m]-v)*f*k)]});next.forEach(x=>x&&set(s,...x));return}
+const N=list.map(([i])=>normal(s,i));let n=[0,0,0],cen=[0,0,0],sum=0;list.forEach(([i,f],j)=>{const p=at(s,i);for(let m=0;m<3;m++){n[m]+=N[j][m]*f;cen[m]+=p[m]*f}sum+=f});if(!sum)return;cen=cen.map(v=>v/sum);
+const flip=dot(n,sub(eye,c))<0?-1:1;n=nrm(n).map(v=>v*flip);
+const moved=list.map(([i,f],j)=>{const p=at(s,i);
+if(brush=='draw')return[i,p.map((v,m)=>v+n[m]*sg*f*k*R*.14)];
+if(brush=='inflate')return[i,p.map((v,m)=>v+N[j][m]*flip*sg*f*k*R*.12)];
+if(brush=='clay'){const h=dot(sub(p,cen),n)-sg*R*.2;return h*sg<0?[i,p.map((v,m)=>v-n[m]*h*f*k*.6)]:null}
+if(brush=='flatten'){const h=dot(sub(p,cen),n);return[i,p.map((v,m)=>v-n[m]*h*f*k)]}
+if(brush=='pinch'){const t=sub(c,p),h=dot(t,n);return[i,p.map((v,m)=>v+(t[m]-n[m]*h)*sg*f*k*.3)]}return null});
+moved.forEach(x=>x&&set(s,...x))}
+function stamp(s,x,y){const hit=cast(s.o,s.w,ray(x,y));if(!hit)return;const R=worldRadius(hit);dab(s,hit,R,B.eye);if(C.mirror)dab(s,mirrorP(s.o,hit),R,mirrorP(s.o,B.eye));o_edited(s)}
+const o_edited=s=>{s.o.edited=1;window.BMGL&&BMGL.moved();wake()};
+/* ---------- touch ---------- */
+const down0=cv.onpointerdown,move0=cv.onpointermove,up0=cv.onpointerup;
+cv.onpointerdown=e=>{if(!S.sculpt)return down0(e);if(stroke)return;const o=cur();if(!o||brush=='orbit'||S.pan||e.shiftKey)return down0(e);
+const[x,y]=pos(e);basis();const w=o.V.length?BMGL.ok()?BMGL.positions(o):Float32Array.from(world(o).flat()):null;const hit=w&&cast(o,w,ray(x,y));if(!hit)return down0(e);
+cv.setPointerCapture(e.pointerId);drag=null;stroke={id:e.pointerId,o,n:S.sel,w,x,y,x0:x,y0:y,top:topology(o),before:new Map};hover=[x,y];
+if(brush=='grab'){const R=worldRadius(hit),grab=c=>within(stroke,c,R).map(([i,f])=>[i,f,at(stroke,i)]);stroke.z=dot(sub(hit,B.eye),B.f);stroke.g=grab(hit);stroke.gm=C.mirror?grab(mirrorP(o,hit)):[]}else stamp(stroke,x,y);wake()};
+cv.onpointermove=e=>{if(S.sculpt){hover=pos(e);wake()}if(!stroke)return move0(e);if(e.pointerId!=stroke.id)return;const s=stroke,[x,y]=pos(e);
+if(brush=='grab'){const k=S.ortho?(S.dist*.62)/H:s.z/B.fl,d=B.r.map((r,i)=>(r*(x-s.x0)-B.u[i]*(y-s.y0))*k),md=mirrorP(s.o,d.map((v,i)=>v+s.o.loc[i])).map((v,i)=>v-s.o.loc[i]);
+for(const[i,f,p]of s.g)set(s,i,p.map((v,m)=>v+d[m]*f));for(const[i,f,p]of s.gm)set(s,i,p.map((v,m)=>v+md[m]*f));o_edited(s);return}
+const step=Math.max(4,C.radius*.25),len=Math.hypot(x-s.x,y-s.y);if(len<step)return;const n=Math.min(12,Math.floor(len/step)),sx=s.x,sy=s.y;for(let i=1;i<=n;i++)stamp(s,sx+(x-sx)*i/n,sy+(y-sy)*i/n);s.x=x;s.y=y};
+function finish(){const s=stroke;stroke=null;if(s&&s.before.size)EM.delta(s.n,[...s.before.keys()],[...s.before.values()]);wake()}
+cv.onpointerup=e=>{if(stroke){if(e.pointerId==stroke.id)finish();return}if(S.sculpt){drag=null;return}up0(e)};
+cv.addEventListener('pointercancel',()=>{if(stroke)finish();hover=null;wake()});
+/* brush outline */
+const draw0=draw;draw=()=>{draw0();if(!S.sculpt||!hover||brush=='orbit')return;cx.beginPath();cx.arc(hover[0],hover[1],C.radius,0,7);cx.strokeStyle=C.invert?'#6ab0ff':'#ff9f1c';cx.lineWidth=1.2;cx.stroke()};
+})();
+</script>
+<script id="animx">
+(()=>{
+const isArm=o=>!!o&&o.type=='Armature';
+const store=(k,v)=>{try{return v===undefined?localStorage.getItem(k):localStorage.setItem(k,v)}catch(e){return null}};
+const A={interp:'Smooth',loop:'Loop',speed:1,fps:24,auto:0};
+try{Object.assign(A,JSON.parse(store('bmanim')))}catch(e){}
+const keep=()=>store('bmanim',JSON.stringify(A));
+window.ANIM={fps:v=>{A.fps=v;A.speed=1;keep()}};
+
+/* frame lists, rebuilt only when a track gains or loses keys */
+const seen=new WeakMap;
+function frames(track){const n=Object.keys(track);let c=seen.get(track);
+if(!c||c.n!=n.length||c.sig!=n.join()){c={n:n.length,sig:n.join(),f:n.map(Number).sort((a,b)=>a-b)};seen.set(track,c)}return c.f}
+/* index of the last key at or before t (0 if t is before the first) */
+function seg(f,t){let lo=0,hi=f.length-1;while(lo<hi){const m=(lo+hi+1)>>1;f[m]<=t?lo=m:hi=m-1}return lo}
+/* clamped cubic (no overshoot), like Blender's Auto Clamped handles */
+function slope(p,v,n,dp,dn){const a=(v-p)/dp,b=(n-v)/dn;return a*b<=0?0:2*a*b/(a+b)}
+function curve(f,i,t,get){const a=f[i],b=f[i+1],va=get(a);
+if(b===undefined||t<=a)return va;const vb=get(b);
+if(A.interp=='Constant')return t>=b?vb:va;
+const h=b-a,u=Math.min(1,(t-a)/h);if(A.interp=='Linear')return va+(vb-va)*u;
+const m0=i>0?slope(get(f[i-1]),va,vb,a-f[i-1],h):0,m1=i+2<f.length?slope(va,vb,get(f[i+2]),h,f[i+2]-b):0,u2=u*u,u3=u2*u;
+return va*(2*u3-3*u2+1)+m0*h*(u3-2*u2+u)+vb*(3*u2-2*u3)+m1*h*(u3-u2)}
+
+function evalObject(o,t){const all=frames(o.keys);if(!all.length)return;
+[o.loc,o.rot,o.sc].forEach((arr,c)=>{for(let k=0;k<3;k++){const j=c*3+k;
+/* old projects keyed position only */
+const f=c?all.filter(n=>o.keys[n].length>j):all;if(!f.length)continue;
+arr[k]=curve(f,seg(f,t),t,n=>o.keys[n][j])}})}
+const R={q:[0,0,0,1],t:[0,0,0]};
+function evalPose(o,t){const pk=o.pk;if(!pk)return;const f=frames(pk);if(!f.length)return;const i=seg(f,t);
+o.pose=o.E.map((_,b)=>{const at=n=>pk[n][b]||R,base=at(f[i]).q;
+/* keep every neighbour on the same quaternion hemisphere */
+const q=base.map((_,j)=>curve(f,i,t,n=>{const v=at(n).q;return v[0]*base[0]+v[1]*base[1]+v[2]*base[2]+v[3]*base[3]<0?-v[j]:v[j]}));
+const l=Math.hypot(...q)||1;
+return{q:q.map(x=>x/l),t:[0,1,2].map(j=>curve(f,i,t,n=>at(n).t[j]))}})}
+
+let playing=0,time=1,last=0,dir=1;
+evalAnim=()=>{const t=playing?time:S.frame;for(const o of Object.values(O)){evalObject(o,t);if(isArm(o))evalPose(o,t)}if(!playing)fld()};
+
+/* playback follows the screen refresh and interpolates between frames */
+function tick(now){if(!playing)return;const dt=Math.min(.1,Math.max(0,(now-last)/1000));last=now;
+const a=S.start,b=Math.max(a,S.end);time+=dt*A.fps*A.speed*dir;
+if(A.loop=='Loop'){if(time>=b+1||time<a)time=a+((time-a)%(b-a+1)+(b-a+1))%(b-a+1)}
+else if(A.loop=='Ping-pong'){if(time>=b){time=Math.max(a,2*b-time);dir=-1}else if(time<=a){time=Math.min(b,2*a-time);dir=1}}
+else if(time>=b){time=b;stop();return}
+const n=Math.max(a,Math.min(b,Math.floor(time)));evalAnim();wake();
+if(n!=S.frame){S.frame=n;$('#fr').value=n;tl();fld()}
+requestAnimationFrame(tick)}
+const btn=$('#tpl');
+function play(){if(playing)return;playing=1;dir=1;time=S.frame>=S.end&&A.loop=='Once'?S.start:S.frame;last=performance.now();btn.textContent='❚❚';requestAnimationFrame(tick)}
+function stop(){if(!playing)return;playing=0;btn.textContent='▶';setF(Math.max(S.start,Math.min(S.end,Math.floor(time))))}
+btn.onclick=()=>playing?stop():play();
+const setF0=setF;setF=f=>{if(playing){playing=0;btn.textContent='▶'}setF0(f)};
+['#t0','#t1','#tp','#tn'].forEach((id,i)=>$(id).onclick=()=>setF([S.start,S.end,S.frame-1,S.frame+1][i]));
+
+const values=o=>[...o.loc,...o.rot,...o.sc];
+function write(one){for(const o of window.GRP?GRP.members(one):[one]){o.keys[S.frame]=values(o);if(isArm(o))(o.pk??={})[S.frame]=structuredClone(o.pose);seen.delete(o.keys)}}
+key=()=>{stop();const o=cur();if(!o)return say('Select a mesh or armature to insert a keyframe');window.EM&&EM.push();write(o);tl();say('Keyframe inserted at frame '+S.frame)};
+function removeKey(){stop();const o=cur();if(!o||!(o.keys[S.frame]||o.pk?.[S.frame]))return say('No keyframe on this frame');window.EM&&EM.push();for(const m of window.GRP?GRP.members(o):[o]){delete m.keys[S.frame];if(m.pk)delete m.pk[S.frame]}tl();say('Keyframe deleted')}
+function removeAll(){stop();const o=cur();if(!o)return say('Nothing selected');window.EM&&EM.push();for(const m of window.GRP?GRP.members(o):[o]){m.keys={};if(isArm(m))m.pk={}}refresh();say('All keyframes deleted')}
+function jump(d){stop();const o=cur();if(!o)return say('Nothing selected');const f=frames(o.keys),n=d>0?f.find(x=>x>S.frame):[...f].reverse().find(x=>x<S.frame);n===undefined?say('No more keyframes'):setF(n)}
+const act0=act;act=t=>{const k=t.trim(),M={'Insert Keyframe':key,'Delete Keys':removeAll};return M[k]?M[k]():act0(t)};
+
+function pick(button,list){const r=button.getBoundingClientRect();setTimeout(()=>{menu(list.map(x=>x[0]),r.left/UIS,r.top/UIS-list.length*30);dd.onclick=e=>{const t=e.target.textContent;closeDD();const hit=list.find(x=>x[0]==t);if(hit)hit[1]()}},0)}
+const opt=(k,v,label)=>[(A[k]==v?'● ':'○ ')+label,()=>{A[k]=v;keep();if(!playing)setF(S.frame);say(label)}];
+const head=name=>$$('#tl .hd .btn').find(b=>b.textContent.startsWith(name));
+const kb=head('Keying'),pb=head('Playback');
+kb.onclick=()=>pick(kb,[['Insert Keyframe',key],['Delete This Keyframe',removeKey],['Delete All Keyframes',removeAll],['◀ Previous Keyframe',()=>jump(-1)],['Next Keyframe ▶',()=>jump(1)],[(A.auto?'● ':'○ ')+'Auto Keyframe',()=>{A.auto^=1;keep();say('Auto keyframe '+(A.auto?'on':'off'))}]]);
+pb.onclick=()=>pick(pb,[opt('interp','Smooth','Smooth'),opt('interp','Linear','Linear'),opt('interp','Constant','Stepped'),opt('loop','Loop','Loop'),opt('loop','Once','Play once'),opt('loop','Ping-pong','Ping-pong'),opt('speed',.5,'Half speed'),opt('speed',1,'Normal speed'),opt('speed',2,'Double speed'),opt('fps',24,'24 fps'),opt('fps',30,'30 fps'),opt('fps',60,'60 fps')]);
+
+/* auto key: record only when a touch in the viewport actually changed the selection */
+let before=null;const state=()=>{const o=cur();return o&&!S.edit&&!S.sculpt?[S.sel,JSON.stringify([values(o),o.pose])]:null};
+cv.addEventListener('pointerdown',()=>{if(A.auto&&!playing)before=before||state()},true);
+const done=()=>{if(!before)return;const was=before;before=null;setTimeout(()=>{const s=state();if(s&&s[0]==was[0]&&s[1]!=was[1]){write(cur());tl();say('Auto keyframe at '+S.frame)}},0)};
+addEventListener('pointerup',done);addEventListener('pointercancel',done);
+})();
+</script>
+<script id="grouprig">
+(()=>{
+const isMesh=n=>!!O[n]&&O[n].type!='Armature';
+const picks=new Set;let multi=0;
+const mates=n=>{const g=O[n]?.group;return g?Object.keys(O).filter(k=>O[k].group==g):O[n]?[n]:[]};
+/* what an action applies to: every multi-selected object and its whole group */
+const targets=()=>{const out=new Set;for(const n of [...picks,S.sel])mates(n).forEach(k=>out.add(k));return[...out]};
+window.GRP={has:n=>picks.has(n)||(!!O[S.sel]?.group&&O[n]?.group==O[S.sel].group),members:o=>{const n=Object.keys(O).find(k=>O[k]==o);return n?mates(n).map(k=>O[k]):[o]}};
+
+/* one member moved, rotated or scaled: carry the rest with it around the group centre */
+const snap=()=>{const o=cur();return o&&o.group&&!S.edit&&!S.pose?{n:S.sel,loc:[...o.loc],rot:[...o.rot],sc:[...o.sc]}:null};
+function spread(b){if(!b||b.n!=S.sel||!O[b.n])return;const o=O[b.n],others=mates(b.n).filter(n=>n!=b.n);if(!others.length)return;
+const d=o.loc.map((v,i)=>v-b.loc[i]),r=o.rot.map((v,i)=>v-b.rot[i]),f=o.sc.map((v,i)=>v/(b.sc[i]||1));
+if(![...d,...r].some(v=>v)&&!f.some(v=>v!=1))return;
+const all=[b.loc,...others.map(n=>O[n].loc)],c=[0,1,2].map(i=>all.reduce((s,p)=>s+p[i],0)/all.length);
+const move=(p)=>{const q=rotv(p.map((v,i)=>(v-c[i])*f[i]),r);return q.map((v,i)=>v+c[i]+d[i])};
+const lead=move(b.loc);o.loc.forEach((_,i)=>o.loc[i]=lead[i]);
+for(const n of others){const m=O[n],p=move(m.loc);p.forEach((v,i)=>{m.loc[i]=v;m.rot[i]+=r[i];m.sc[i]*=f[i]})}
+window.BMGL&&BMGL.moved();fld();wake()}
+const move0=cv.onpointermove;cv.onpointermove=e=>{const b=drag?snap():null;move0(e);spread(b)};
+let typed=null;const pc=$('#pc');
+for(const t of['input','change']){pc.addEventListener(t,()=>{typed=snap()},true);pc.addEventListener(t,()=>{spread(typed);typed=null})}
+
+function toggle(n){if(!O[n])return;const set=mates(n),off=set.every(k=>picks.has(k));set.forEach(k=>off?picks.delete(k):picks.add(k));say(picks.size+' selected. Object menu > Group')}
+const up0=cv.onpointerup;cv.onpointerup=e=>{const tap=drag&&drag.moved<4;up0(e);if(multi&&tap&&!S.edit){toggle(S.sel);refresh()}};
+$('#tree').addEventListener('click',e=>{if(!multi||e.target.dataset.v)return;const r=e.target.closest('[data-n]');if(r){toggle(r.dataset.n);refresh()}});
+const tree0=outliner;outliner=()=>{tree0();$$('#tree [data-n]').forEach(r=>{const n=r.dataset.n,o=O[n];if(!o)return;if(GRP.has(n))r.classList.add('s');if(o.group){const s=document.createElement('small');s.textContent=' · '+o.group;r.querySelector('.nm').appendChild(s)}})};
+
+function group(){const list=targets().filter(isMesh);if(list.length<2)return say('Use Select > Select Multiple and tap 2 or more meshes first');
+EM.push();const used=new Set(Object.values(O).map(o=>o.group));let i=1;while(used.has('Model '+i))i++;list.forEach(n=>O[n].group='Model '+i);
+multi=0;picks.clear();S.sel=list[0];refresh();say('Grouped '+list.length+' meshes as Model '+i)}
+function ungroup(){const list=targets().filter(n=>O[n].group);if(!list.length)return say('No group selected');EM.push();list.forEach(n=>delete O[n].group);picks.clear();refresh();say('Ungrouped')}
+const del0=del;del=()=>{if(S.edit||!cur())return del0();const list=targets();if(list.length<2)return del0();EM.push();list.forEach(n=>{delete O[n];delete S.vis[n]});picks.clear();S.sel='';refresh();say('Deleted '+list.length+' objects')};
+const dup0=dup;dup=()=>{const list=targets().filter(n=>O[n]);if(S.edit||list.length<2)return dup0();EM.push();const names={};const made=list.map(n=>{const k=unique(n.replace(/\.\d+$/,'')),o=O[k]=structuredClone(O[n]);if(o.group)o.group=(names[o.group]??=o.group+' copy '+k);S.vis[k]=S.rend[k]=1;return k});picks.clear();made.forEach(n=>picks.add(n));S.sel=made[0];refresh();say('Duplicated '+made.length+' objects')};
+
+/* ---------- smart rig: offline shape analysis (no network) ---------- */
+function analyse(list){
+const tris=[],pts=[];for(const n of list){const w=world(O[n]);pts.push(...w);for(const f of O[n].F)for(let k=1;k<f.length-1;k++)tris.push([w[f[0]],w[f[k]],w[f[k+1]]])}
+if(!tris.length)throw Error('This mesh has no faces to analyse');
+const lo=[0,1,2].map(i=>pts.reduce((m,p)=>Math.min(m,p[i]),Infinity)),hi=[0,1,2].map(i=>pts.reduce((m,p)=>Math.max(m,p[i]),-Infinity)),size=hi.map((v,i)=>v-lo[i]),big=Math.max(...size)||1;
+/* 1. voxels: surface first, then everything the outside cannot reach */
+const h=big/56,D=size.map(s=>Math.ceil(s/h)+3),[X,Y,Z]=D,N=X*Y*Z,id=(x,y,z)=>x+X*(y+Y*z),xyz=i=>[i%X,(i/X|0)%Y,i/(X*Y)|0],at=i=>xyz(i).map((v,k)=>lo[k]+(v-1+.5)*h);
+const G=new Uint8Array(N);
+for(const[a,b,c]of tris){const e=Math.max(Math.hypot(...sub(b,a)),Math.hypot(...sub(c,a)),Math.hypot(...sub(c,b))),m=Math.min(400,Math.ceil(e/(h*.5))||1);
+for(let i=0;i<=m;i++)for(let j=0;j<=m-i;j++){const p=[0,1,2].map(k=>Math.floor((a[k]+(b[k]-a[k])*i/m+(c[k]-a[k])*j/m-lo[k])/h)+1);G[id(...p)]=1}}
+const near=(i,all,fn)=>{const[x,y,z]=xyz(i);for(let c=-1;c<2;c++)for(let b=-1;b<2;b++)for(let a=-1;a<2;a++){const s=Math.abs(a)+Math.abs(b)+Math.abs(c);if(!s||(!all&&s>1))continue;const p=x+a,q=y+b,r=z+c;if(p>=0&&q>=0&&r>=0&&p<X&&q<Y&&r<Z)fn(id(p,q,r),Math.sqrt(s))}};
+const out=new Uint8Array(N),stack=[0];out[0]=1;while(stack.length)near(stack.pop(),0,j=>{if(!out[j]&&!G[j]){out[j]=1;stack.push(j)}});
+const solid=[];for(let i=0;i<N;i++)if(!out[i])solid.push(i);
+/* thickness at every voxel: steps to the nearest outside voxel */
+const R=new Int16Array(N);let front=[];for(const i of solid){let edge=0;near(i,0,j=>{if(out[j])edge=1});if(edge){R[i]=1;front.push(i)}}
+for(let d=2;front.length;d++){const next=[];for(const i of front)near(i,0,j=>{if(!out[j]&&!R[j]){R[j]=d;next.push(j)}});front=next}
+/* 2. distance through the model from its centre; separate parts are joined at their closest point */
+const mid=[0,1,2].map(k=>solid.reduce((s,i)=>s+at(i)[k],0)/solid.length),gap=(i,p)=>Math.hypot(...sub(at(i),p));
+let root=solid[0];for(const i of solid)if(gap(i,mid)-R[i]*h*.5<gap(root,mid)-R[root]*h*.5)root=i;
+const dist=new Float64Array(N).fill(Infinity),from=new Int32Array(N).fill(-1),done=new Uint8Array(N),heap=[];
+const put=(d,i)=>{let k=heap.push([d,i])-1;while(k){const p=(k-1)>>1;if(heap[p][0]<=d)break;heap[k]=heap[p];k=p}heap[k]=[d,i]};
+const take=()=>{const top=heap[0],last=heap.pop();if(heap.length){let k=0;for(;;){let c=2*k+1;if(c>=heap.length)break;if(c+1<heap.length&&heap[c+1][0]<heap[c][0])c++;if(heap[c][0]>=last[0])break;heap[k]=heap[c];k=c}heap[k]=last}return top};
+const run=()=>{while(heap.length){const[d,i]=take();if(done[i]||d>dist[i])continue;done[i]=1;near(i,1,(j,w)=>{if(!out[j]&&d+w<dist[j]){dist[j]=d+w;from[j]=i;put(d+w,j)}})}};
+dist[root]=0;put(0,root);run();
+for(;;){const lost=solid.filter(i=>!done[i]);if(!lost.length)break;
+const have=solid.filter(i=>done[i]&&R[i]==1),pick=(a,m)=>a.filter((_,k)=>k%Math.ceil(a.length/m||1)==0);
+let best=null,bd=Infinity;for(const i of pick(lost.filter(i=>R[i]==1),600)){const p=at(i);for(const j of pick(have,900)){const g=gap(j,p);if(g<bd){bd=g;best=[i,j]}}}
+const[i,j]=best;dist[i]=dist[j]+bd/h;from[i]=j;put(dist[i],i);run()}
+/* 3. slice into rings of equal distance: each connected ring is one node of a tree */
+const far=solid.reduce((m,i)=>Math.max(m,dist[i]),0),step=Math.max(3,far/10),level=i=>i==root?0:1+Math.floor(dist[i]/step);
+const node=new Int32Array(N).fill(-1),nodes=[];
+for(const s of [...solid].sort((a,b)=>dist[a]-dist[b])){if(node[s]>=0)continue;const L=level(s),k=nodes.length,q=[s],sum=[0,0,0];node[s]=k;let tip=s,r=0;
+for(let h2=0;h2<q.length;h2++){const i=q[h2],p=at(i);p.forEach((v,a)=>sum[a]+=v);if(dist[i]>dist[tip])tip=i;r=Math.max(r,R[i]);near(i,1,j=>{if(!out[j]&&node[j]<0&&level(j)==L){node[j]=k;q.push(j)}})}
+const par=from[s]<0?-1:node[from[s]];nodes.push({p:sum.map(v=>v/q.length),par,tip,r:r*h,kids:[]})}
+nodes.forEach((n,i)=>{if(n.par>=0)nodes[n.par].kids.push(i)});
+for(const n of nodes)if(!n.kids.length&&n.par>=0){const P1=nodes[n.par],g=P1.par>=0&&P1.kids.length==1?nodes[P1.par]:null,base=g?P1.p:n.p,d=nrm(g?sub(P1.p,g.p):sub(n.p,P1.p)),reach=Math.max(0,dot(sub(at(n.tip),base),d));n.p=base.map((v,k)=>v+d[k]*reach*.9)}
+/* 4. common sense: a branch must stick out well past the body it grows from */
+const len=(a,b)=>Math.hypot(...sub(nodes[a].p,nodes[b].p));
+for(;;){let worst=null;nodes.forEach((n,i)=>{if(n.dead||n.kids.length||i==0)return;const path=[i];let j=n.par,l=len(i,j);while(j>0&&nodes[j].kids.length==1){path.push(j);l+=len(j,nodes[j].par);j=nodes[j].par}
+let thick=0;for(let k=j;k>=0;k=nodes[k].par)thick=Math.max(thick,nodes[k].r);
+const need=Math.max(big*.12,thick*2.1),score=l/need;if(score<1&&(!worst||score<worst.score))worst={score,path,j}});
+if(!worst)break;worst.path.forEach(i=>nodes[i].dead=1);nodes[worst.j].kids=nodes[worst.j].kids.filter(i=>!worst.path.includes(i))}
+/* 5. turn each chain into a few bones, keeping real bends */
+const J=[nodes[0].p],B=[];
+const bend=(c,a,b)=>{let m=0,w=0;const d=sub(c[b],c[a]),l2=dot(d,d)||1;for(let i=a+1;i<b;i++){const t=Math.max(0,Math.min(1,dot(sub(c[i],c[a]),d)/l2)),e=Math.hypot(...sub(c[i],c[a].map((v,k)=>v+d[k]*t)));if(e>m){m=e;w=i}}return[m,w]};
+const walk=(start,joint,first)=>{const chain=[nodes[start].p];let i=first;for(;;){chain.push(nodes[i].p);if(nodes[i].kids.length!=1)break;i=nodes[i].kids[0]}
+const cuts=[0,chain.length-1],split=(a,b)=>{const[m,w]=bend(chain,a,b);if(m>big*.06){split(a,w);cuts.push(w);split(w,b)}};split(0,chain.length-1);cuts.sort((a,b)=>a-b);
+let line=cuts.map(k=>chain[k]);const length=line.slice(1).reduce((s,p,k)=>s+Math.hypot(...sub(p,line[k])),0);
+if(line.length==2&&length>big*.22)line=[line[0],line[0].map((v,k)=>(v+line[1][k])/2),line[1]];
+let prev=joint;for(const p of length<big*.05?[]:line.slice(1)){const k=J.push(p)-1;B.push([prev,k]);prev=k}
+for(const c of nodes[i].kids)walk(i,prev,c)};
+for(const c of nodes[0].kids)walk(0,0,c);
+/* 6. nothing sticks out: a box or ball gets one bone, a long rod gets three */
+if(!B.length){const a=size.indexOf(big),long=big>1.8*[...size].sort((x,y)=>y-x)[1],axis=long?a:2,n=long?3:1;
+const line=[...Array(n+1)].map((_,k)=>lo.map((v,i)=>i==axis?v+size[i]*(.05+.9*k/n):v+size[i]/2));return{J:line,B:[...Array(n)].map((_,k)=>[k,k+1])}}
+return{J,B:B.slice(0,64)}}
+function apply(list,{J,B}){EM.push();const n=unique('Armature');
+O[n]={type:'Armature',p:{},V:J.map(p=>[...p]),F:[],E:B.map(b=>[...b]),pose:B.map(()=>({q:[0,0,0,1],t:[0,0,0]})),pk:{},loc:[0,0,0],rot:[0,0,0],sc:[1,1,1],mods:[],keys:{},edited:1};
+for(const m of list)O[m].rig={arm:n,loc:[0,0,0],rot:[0,0,0],sc:[1,1,1]};
+S.vis[n]=S.rend[n]=1;S.sel=n;S.ex.Collection=1;picks.clear();multi=0;S.pose=0;refresh();return n}
+function smartRig(){if(S.edit)return say('Leave Edit Mode first');const list=targets().filter(isMesh);if(!list.length)return say('Select a mesh or group first');
+try{const rig=analyse(list);apply(list,rig);say('Smart Rig added '+rig.B.length+(rig.B.length>1?' bones':' bone'))}catch(e){alert('Smart Rig: '+e.message)}}
+/* ---------- AI rig: any number of keys, tried in order ---------- */
+const store=(k,v)=>{try{return v===undefined?localStorage.getItem(k):localStorage.setItem(k,v)}catch(e){return null}};
+const loadKeys=()=>{try{return JSON.parse(store('bmkeys'))||[]}catch(e){return[]}};
+function editKeys(){const have=loadKeys(),v=prompt(have.length+' key(s) saved. Paste one or more keys separated by commas (Claude, ChatGPT, Gemini or OpenRouter). This replaces the saved ones. Type clear to remove them.');
+if(v===null||!v.trim())return have;const list=v.trim()=='clear'?[]:[...new Set(v.split(/[\s,;]+/).filter(Boolean))];store('bmkeys',JSON.stringify(list));say(list.length+' AI key(s) saved');return list}
+const nameOf=k=>k.startsWith('sk-ant-')?'Claude':k.startsWith('sk-or-')?'OpenRouter':k.startsWith('sk-')?'ChatGPT':'Gemini';
+async function post(url,headers,body){const r=await fetch(url,{method:'POST',headers:{'content-type':'application/json',...headers},body:JSON.stringify(body),signal:AbortSignal.timeout(90000)});
+const j=await r.json().catch(()=>({}));if(!r.ok)throw Error(j.error?.message||'request failed ('+r.status+')');return j}
+async function reply(key,text,image){const who=nameOf(key);
+if(who=='Claude'){const j=await post('https://api.anthropic.com/v1/messages',{'x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},{model:'claude-sonnet-5-6',max_tokens:8000,messages:[{role:'user',content:[{type:'image',source:{type:'base64',media_type:'image/jpeg',data:image}},{type:'text',text}]}]});return j.content.map(c=>c.text||'').join('')}
+if(who=='Gemini'){const j=await post('https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent',{'x-goog-api-key':key},{contents:[{parts:[{inline_data:{mime_type:'image/jpeg',data:image}},{text}]}]});return j.candidates[0].content.parts.map(p=>p.text||'').join('')}
+const open=who=='OpenRouter',j=await post(open?'https://openrouter.ai/api/v1/chat/completions':'https://api.openai.com/v1/chat/completions',{authorization:'Bearer '+key},{model:open?'openrouter/auto':'chat-latest',messages:[{role:'user',content:[{type:'text',text},{type:'image_url',image_url:{url:'data:image/jpeg;base64,'+image}}]}]});return j.choices[0].message.content}
+function cloud(list){const all=list.flatMap(n=>world(O[n]));return{lo:[0,1,2].map(i=>all.reduce((m,p)=>Math.min(m,p[i]),Infinity)),hi:[0,1,2].map(i=>all.reduce((m,p)=>Math.max(m,p[i]),-Infinity))}}
+const r3=p=>p.map(v=>+v.toFixed(3));
+function describe(list){return list.map(n=>{const w=world(O[n]),step=Math.max(1,Math.ceil(w.length/(600/list.length)));return{name:n,points:w.filter((_,i)=>i%step==0).map(r3)}})}
+/* accept only a tree of valid bones */
+function check(data){const J=data.joints,B=data.bones;
+if(!Array.isArray(J)||!Array.isArray(B)||!B.length||B.length>64||!J.every(p=>Array.isArray(p)&&p.length==3&&p.every(Number.isFinite)))throw Error('sent a rig that could not be read');
+const child=new Set;for(const b of B){if(!Array.isArray(b)||b.length!=2||b[0]===b[1]||!b.every(i=>Number.isInteger(i)&&i>=0&&i<J.length)||child.has(b[1]))throw Error('sent a broken bone list');child.add(b[1])}
+return{J,B}}
+let busy=0;
+async function aiRig(){if(busy)return say('The AI is still working');if(S.edit)return say('Leave Edit Mode first');
+const list=targets().filter(isMesh);if(!list.length)return say('Select a mesh or group first');
+let keys=loadKeys();if(!keys.length)keys=editKeys();if(!keys.length)return say('No key. Use Object > Smart Rig to rig without one');
+busy=1;const before=list.map(n=>O[n]);
+try{const{lo,hi}=cloud(list);draw();const image=cv.toDataURL('image/jpeg',.7).split(',')[1];
+const text='Rig this 3D model for animation. Z is up. First decide what it is. Only add bones for parts that really exist in it (no hand or finger bones unless hands or fingers are modelled). Place joints inside the mesh where it should bend. Bounding box min '+JSON.stringify(r3(lo))+' max '+JSON.stringify(r3(hi))+'. Parts with sampled surface points: '+JSON.stringify(describe(list))+'. The picture is the current viewport. Reply with JSON only: {"what":"short name","joints":[[x,y,z],...],"bones":[[headJointIndex,tailJointIndex],...]}. Bones form a tree: each joint is the tail of at most one bone and children start at their parent\'s tail joint. At most 40 bones.';
+let rig=null;const errors=[];
+for(const[i,key]of keys.entries()){say('Asking '+nameOf(key)+' (key '+(i+1)+' of '+keys.length+')…');
+try{const out=await reply(key,text,image),data=JSON.parse(out.slice(out.indexOf('{'),out.lastIndexOf('}')+1));rig={...check(data),what:String(data.what||'model').slice(0,30),who:nameOf(key)};
+/* start with the key that worked next time */
+store('bmkeys',JSON.stringify([key,...keys.filter(k=>k!=key)]));break}
+catch(e){errors.push('Key '+(i+1)+' ('+nameOf(key)+'): '+e.message)}}
+if(!rig)throw Error('No key worked.\n'+errors.join('\n'));
+if(list.some((n,i)=>O[n]!==before[i]))throw Error('The model changed while the AI was working. Run AI Rig again');
+apply(list,rig);say(rig.who+' rigged the '+rig.what+' with '+rig.B.length+' bones')}
+catch(e){alert('AI Rig: '+e.message)}finally{busy=0}}
+
+
+MENUS.Select.unshift('Select Multiple');MENUS.Object.unshift('AI Rig','Smart Rig','AI Keys','Group','Ungroup');
+const act0=act;act=t=>{const k=t.trim(),M={'Select Multiple':()=>{if(S.edit)return say('Leave Edit Mode first');multi^=1;picks.clear();if(multi){mates(S.sel).forEach(n=>picks.add(n));say('Tap objects to select them, then Object > Group')}else say('Select Multiple off');refresh()},
+'Group':group,'Ungroup':ungroup,'AI Rig':aiRig,'Smart Rig':smartRig,'AI Keys':editKeys,'None':()=>{picks.clear();act0(t)}};return M[k]?M[k]():act0(t)};
+refresh();
+})();
+</script>
+<script src="pose/pose.js"></script>
+<script id="mocap">
+(()=>{
+const FPS=30,MAX=60;
+const isArm=o=>!!o&&o.type=='Armature';
+const add=(a,b)=>a.map((v,i)=>v+b[i]),mul=(a,k)=>a.map(v=>v*k),midp=(a,b)=>mul(add(a,b),.5),dist=(a,b)=>Math.hypot(...sub(a,b)),median=a=>{const s=[...a].sort((x,y)=>x-y);return s[s.length>>1]||0};
+/* quaternions [x,y,z,w] */
+const qm=(a,b)=>[a[3]*b[0]+a[0]*b[3]+a[1]*b[2]-a[2]*b[1],a[3]*b[1]-a[0]*b[2]+a[1]*b[3]+a[2]*b[0],a[3]*b[2]+a[0]*b[1]-a[1]*b[0]+a[2]*b[3],a[3]*b[3]-a[0]*b[0]-a[1]*b[1]-a[2]*b[2]];
+const qc=q=>[-q[0],-q[1],-q[2],q[3]],qn=q=>mul(q,1/(Math.hypot(...q)||1)),qv=(q,v)=>qm(qm(q,[...v,0]),qc(q)).slice(0,3);
+function swing(a,b){a=nrm(a);b=nrm(b);const d=dot(a,b);if(d<-.9999){const x=nrm(crs(a,Math.abs(a[0])<.9?[1,0,0]:[0,1,0]));return[...x,0]}return qn([...crs(a,b),1+d])}
+/* rotation taking the rest axes (X = character's left, Z = up) onto the measured ones */
+function basis(side,up){const z=nrm(up),x=nrm(sub(side,mul(z,dot(side,z)))),y=crs(z,x),m=[x,y,z],t=x[0]+y[1]+z[2];let q;
+const r=(i,j)=>m[j][i];
+if(t>0){const s=Math.sqrt(t+1)*2;q=[(r(2,1)-r(1,2))/s,(r(0,2)-r(2,0))/s,(r(1,0)-r(0,1))/s,s/4]}
+else{const i=r(0,0)>r(1,1)&&r(0,0)>r(2,2)?0:r(1,1)>r(2,2)?1:2,j=(i+1)%3,k=(i+2)%3,s=Math.sqrt(1+r(i,i)-r(j,j)-r(k,k))*2;q=[0,0,0,(r(k,j)-r(j,k))/s];q[i]=s/4;q[j]=(r(j,i)+r(i,j))/s;q[k]=(r(k,i)+r(i,k))/s}
+return qn(q)}
+
+/* ---------- 1. track the body in every frame ---------- */
+const waitFor=(el,name,ms)=>new Promise(res=>{const done=()=>{clearTimeout(t);el.removeEventListener(name,done);res()},t=setTimeout(done,ms);el.addEventListener(name,done)});
+async function track(file,progress,stopped){
+if(!window.Pose)throw Error('The tracking model is missing from this build');
+const video=document.createElement('video'),url=URL.createObjectURL(file);video.muted=true;video.playsInline=true;video.preload='auto';
+video.style.cssText='position:fixed;left:0;top:0;width:2px;height:2px;opacity:.01';document.body.appendChild(video);
+let pose;try{video.src=url;video.load();await waitFor(video,'loadeddata',15000);
+if(!video.videoWidth||!isFinite(video.duration))throw Error('This video format could not be opened. Try an MP4');
+let found=null;pose=new Pose({locateFile:f=>'pose/'+f});pose.setOptions({modelComplexity:2,smoothLandmarks:true,enableSegmentation:false,minDetectionConfidence:.5,minTrackingConfidence:.6});pose.onResults(r=>found=r);
+progress('Loading the tracking model…');await pose.initialize();
+const cvs=document.createElement('canvas'),k=Math.min(1,1280/Math.max(video.videoWidth,video.videoHeight));cvs.width=Math.round(video.videoWidth*k);cvs.height=Math.round(video.videoHeight*k);const g=cvs.getContext('2d');
+const total=Math.max(1,Math.floor(Math.min(video.duration,MAX)*FPS)),frames=[];
+for(let i=0;i<total;i++){if(stopped())return null;const t=(i+.5)/FPS;const seek=waitFor(video,'seeked',3000);video.currentTime=Math.min(t,video.duration-.001);await seek;
+g.drawImage(video,0,0,cvs.width,cvs.height);found=null;await pose.send({image:cvs});
+frames.push(found&&found.poseWorldLandmarks?{w:found.poseWorldLandmarks.map(p=>({p:[p.x,p.z,-p.y],v:p.visibility??1})),i:found.poseLandmarks.map(p=>[p.x*cvs.width,p.y*cvs.height])}:null);
+progress('Tracking frame '+(i+1)+' of '+total)}
+return{frames,long:video.duration>MAX}}
+finally{pose&&pose.close&&pose.close();video.remove();URL.revokeObjectURL(url)}}
+
+/* ---------- 2. clean up: confidence-weighted smoothing, gaps filled ---------- */
+function clean(frames){const seen=frames.map((f,i)=>f?i:-1).filter(i=>i>=0);
+if(seen.length<2||seen.length<frames.length*.3)throw Error('No full person was found in most of this video. Use a clip that shows the whole body clearly');
+const first=seen[0],last=seen[seen.length-1],out=[];
+for(let n=first;n<=last;n++){const near=seen.filter(i=>Math.abs(i-n)<=3),use=near.length?near:[seen.reduce((a,b)=>Math.abs(b-n)<Math.abs(a-n)?b:a)];
+const avg=get=>{let s=null,t=0;for(const i of use){const[v,c]=get(frames[i]),w=Math.exp(-((i-n)**2)/2)*(c*c+.001);s=s?add(s,mul(v,w)):mul(v,w);t+=w}return mul(s,1/t)};
+out.push({w:[...Array(33)].map((_,j)=>avg(f=>[f.w[j].p,f.w[j].v])),i:[...Array(33)].map((_,j)=>avg(f=>[f.i[j],f.w[j].v]))})}
+return{out,missed:frames.length-seen.length}}
+function points(f){const w=f.w,pelvis=midp(w[23],w[24]),chest=midp(w[11],w[12]),ears=midp(w[7],w[8]);return{w,pelvis,chest,waist:midp(pelvis,chest),head:ears}}
+
+/* ---------- 3. a matching skeleton when the selection is not a humanoid rig ---------- */
+function makeRig(data){const P=data.map(points),len=(a,b)=>median(P.map(p=>dist(a(p),b(p))));
+const torso=len(p=>p.pelvis,p=>p.chest),neck=len(p=>p.chest,p=>p.head),sh=len(p=>p.w[11],p=>p.w[12])/2,hp=len(p=>p.w[23],p=>p.w[24])/2;
+const two=(a,b)=>(len(p=>p.w[a[0]],p=>p.w[a[1]])+len(p=>p.w[b[0]],p=>p.w[b[1]]))/2;
+const ua=two([11,13],[12,14]),fa=two([13,15],[14,16]),th=two([23,25],[24,26]),sn=two([25,27],[26,28]),ft=two([27,31],[28,32]),s=2.2,base=th+sn;
+const V=[],E=[],roles=[],J=p=>V.push(mul(p,s))-1,bone=(a,b,role)=>{E.push([a,b]);roles.push(role)};
+const pel=J([0,0,base]),waist=J([0,0,base+torso/2]),chest=J([0,0,base+torso]),head=J([0,0,base+torso+neck]);
+bone(pel,waist,'hips');bone(waist,chest,'chest');bone(chest,head,'head');
+for(const[side,x]of[['L',1],['R',-1]]){const a=J([x*sh,0,base+torso]),b=J([x*(sh+ua),0,base+torso]),c=J([x*(sh+ua+fa),0,base+torso]);
+bone(chest,a,'chest');bone(a,b,side+'uarm');bone(b,c,side+'farm');
+const h=J([x*hp,0,base]),k=J([x*hp,0,sn]),f=J([x*hp,0,0]),toe=J([x*hp,-ft,0]);
+bone(pel,h,'hips');bone(h,k,side+'thigh');bone(k,f,side+'shin');bone(f,toe,side+'foot')}
+return{V,E,roles}}
+
+/* which bone of an existing armature is which body part; null if it is not a humanoid */
+function readRig(o){const E=o.E,V=o.V,par=E.map((e,i)=>E.findIndex((p,j)=>j!=i&&p[1]==e[0]));
+const zs=V.map(v=>v[2]),lo=Math.min(...zs),H=Math.max(...zs)-lo;if(!H)return null;
+const roots=E.map((e,i)=>par[i]<0?V[e[0]]:null).filter(Boolean),cx=roots[0]?.[0]??0,pz=roots[0]?.[2]??lo+H*.5;
+const leaves=E.map((e,i)=>par.includes(i)?-1:i).filter(i=>i>=0),chains=leaves.map(i=>{const path=[];for(let k=i;k>=0&&!path.includes(k);k=par[k])path.unshift(k);
+const tip=V[E[i][1]],side=tip[0]>cx?'L':'R';const kind=tip[2]<pz-H*.2?side+'leg':Math.abs(tip[0]-cx)>H*.15?side+'arm':tip[2]>pz+H*.25?'head':'other';return{path,kind}});
+const roles=E.map(()=>null);
+for(const kind of['Larm','Rarm','Lleg','Rleg','head']){const list=chains.filter(c=>c.kind==kind).sort((a,b)=>b.path.length-a.path.length);if(!list.length){if(kind=='head')continue;return null}
+let own=list[0].path.filter(b=>!chains.some(c=>c.kind!=kind&&c.kind!='other'&&c.path.includes(b)));if(!own.length)return null;
+const s=kind[0],d=b=>sub(V[E[b][1]],V[E[b][0]]),flat=b=>{const v=d(b);return Math.abs(v[2])<Math.abs(v[0])};
+if(kind.endsWith('arm')){if(own.length>2&&Math.hypot(...d(own[0]))<Math.hypot(...d(own[1]))*.7)roles[own.shift()]='chest';
+if(own[0]!=null)roles[own[0]]=s+'uarm';if(own[1]!=null)roles[own[1]]=s+'farm'}
+else if(kind.endsWith('leg')){if(own.length>1&&flat(own[0]))roles[own.shift()]='hips';['thigh','shin','foot'].forEach((n,i)=>{if(own[i]!=null)roles[own[i]]=s+n})}
+else for(const b of own)roles[b]='head'}
+E.forEach((e,b)=>{if(!roles[b]&&chains.filter(c=>c.kind!='other'&&c.path.includes(b)).length>1)roles[b]=(V[e[0]][2]+V[e[1]][2])/2<pz+H*.14?'hips':'chest'});
+return roles}
+
+/* ---------- 4. turn tracked points into bone rotations ---------- */
+const SEG={Luarm:[11,13],Ruarm:[12,14],Lfarm:[13,15],Rfarm:[14,16],Lthigh:[23,25],Rthigh:[24,26],Lshin:[25,27],Rshin:[26,28],Lfoot:[27,31],Rfoot:[28,32]};
+function retarget(o,roles,data){const par=o.E.map((e,i)=>o.E.findIndex((p,j)=>j!=i&&p[1]==e[0])),dir=o.E.map(([a,b])=>sub(o.V[b],o.V[a]));
+/* pixel to metre ratio, and how big the rig is next to the person */
+const limbs=Object.values(SEG),mpp=median(data.flatMap(f=>limbs.concat([[11,12],[23,24]]).map(([a,b])=>{const px=dist(f.i[a],f.i[b]);return px>20?Math.hypot(f.w[a][0]-f.w[b][0],f.w[a][2]-f.w[b][2])/px:null}).filter(v=>v)));
+const rigLeg=o.E.reduce((s,_,i)=>/thigh|shin/.test(roles[i])?s+Math.hypot(...dir[i]):s,0),legs=median(data.map(f=>dist(f.w[23],f.w[25])+dist(f.w[25],f.w[27])+dist(f.w[24],f.w[26])+dist(f.w[26],f.w[28])))||1,scale=rigLeg/legs;
+const hip=f=>midp(f.i[23],f.i[24]),start=hip(data[0]);
+return data.map(f=>{const p=points(f),w=f.w,G=[],hips=basis(sub(w[23],w[24]),sub(p.chest,p.pelvis)),chest=basis(sub(w[11],w[12]),sub(p.chest,p.pelvis));
+const h=hip(f),move=[(h[0]-start[0])*mpp*scale,0,-(h[1]-start[1])*mpp*scale];
+const solve=i=>{if(G[i])return G[i];G[i]=[0,0,0,1];const P=par[i]>=0?solve(par[i]):[0,0,0,1],r=roles[i];
+if(r=='hips')return G[i]=hips;if(r=='chest')return G[i]=chest;
+let target=null,from=P;
+if(r=='head'){const face=sub(w[0],p.head),side=sub(w[7],w[8]),up=crs(face,side),q=basis(side,up);
+/* ears-to-nose points a little downwards on a level head */
+return G[i]=qm(q,[Math.sin(-.12),0,0,Math.cos(-.12)])}
+if(SEG[r]){const[a,b]=SEG[r];target=sub(w[b],w[a])}
+if(r&&r.endsWith('foot')){const flat=nrm(dir[i]);return G[i]=qm(swing(qv(from,flat),target),from)}
+return G[i]=target?qm(swing(qv(from,dir[i]),target),from):P};
+return o.E.map((_,i)=>{const g=solve(i),P=par[i]>=0?G[par[i]]:[0,0,0,1];return{q:qn(qm(qc(P),g)).map(v=>+v.toFixed(5)),t:par[i]<0?move.map(v=>+v.toFixed(4)):[0,0,0]}})})}
+
+/* ---------- 5. menu action ---------- */
+function target(){const o=cur();if(!o)return null;if(isArm(o))return S.sel;return o.rig&&isArm(O[o.rig.arm])?o.rig.arm:null}
+async function convert(file){
+const box=document.createElement('div');box.style.cssText='position:fixed;left:16px;right:16px;top:35%;z-index:99;background:#303030;color:#eee;padding:16px;border-radius:10px;text-align:center';
+const text=document.createElement('div'),stop=document.createElement('button');stop.textContent='Cancel';stop.style.cssText='margin-top:12px;padding:10px 20px';box.append(text,stop);
+const shade=document.createElement('div');shade.style.cssText='position:fixed;inset:0;z-index:98;background:#0008';document.body.append(shade,box);
+let cancelled=0;stop.onclick=()=>{cancelled=1;text.textContent='Cancelling…'};
+try{const got=await track(file,m=>{if(!cancelled)text.textContent=m},()=>cancelled);if(!got)return say('Cancelled');
+const{out,missed}=clean(got.frames);
+let name=target(),roles=name&&readRig(O[name]),made=0;window.EM&&EM.push();setEdit(0);
+if(!roles){const r=makeRig(out);name=unique('Mocap');O[name]={type:'Armature',p:{},V:r.V,F:[],E:r.E,pose:r.E.map(()=>({q:[0,0,0,1],t:[0,0,0]})),pk:{},loc:[0,0,0],rot:[0,0,0],sc:[1,1,1],mods:[],keys:{},edited:1};roles=r.roles;S.vis[name]=S.rend[name]=1;S.ex.Collection=1;made=1}
+const o=O[name],poses=retarget(o,roles,out);o.pk={};o.keys={};const rest=[...o.loc,...o.rot,...o.sc];
+poses.forEach((pose,i)=>{o.pk[i+1]=pose;o.keys[i+1]=[...rest]});
+S.sel=name;S.pose=0;S.start=1;S.end=Math.max(2,poses.length);$('#fs').value=S.start;$('#fe').value=S.end;window.ANIM&&ANIM.fps(FPS);refresh();setF(1);
+say((made?'Made a new skeleton':'Animated '+name)+': '+poses.length+' frames. Press ▶'+(missed?' ('+missed+' frames without a person were filled in)':'')+(got.long?'. Only the first '+MAX+' s were used':''))}
+catch(e){alert('Video to Animation: '+(e&&e.message||e))}
+finally{box.remove();shade.remove()}}
+function pickVideo(){if(S.edit)return say('Leave Edit Mode first');const i=document.createElement('input');i.type='file';i.accept='video/*';i.style.display='none';document.body.appendChild(i);i.onchange=()=>{const f=i.files[0];i.remove();f&&convert(f)};i.click()}
+MENUS.Object.unshift('Video to Animation');
+const act0=act;act=t=>t.trim()=='Video to Animation'?pickVideo():act0(t);
+window.MOCAP={convert,readRig,makeRig,retarget};
+})();
+</script>
+
+
+
+</body></html>
